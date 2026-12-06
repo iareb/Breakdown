@@ -19,7 +19,7 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | --- | --- |
 | Prototype (single HTML file, outside the repo) | **Done** (Dec 5, 2026): validated by the author, see the [design document](design.md#the-prototype) |
 | M0 — Skeleton | **Done** (Dec 6, 2026): `pnpm check` and `pnpm test` pass, the app opens on Windows, CI green on Ubuntu and Windows |
-| M0.5 — Risk check | Next |
+| M0.5 — Risk check | In progress: `follow-file` done (Dec 6) |
 | M1 — Core | In progress: 1.1 done (Dec 6) |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
@@ -40,8 +40,8 @@ Each spike answers one yes/no question. Results go to `docs/spikes/<name>.md` wi
 
 | Spike | Question |
 | --- | --- |
-| `android-docx` | Does a DOCX picked with Android's system picker open, and open again after the app was closed? (as Gutter's `android-library` spike) |
-| `follow-file` | Can the app follow the file's changes on Android and on desktop (polling or OS notifications)? At what cost, on the Google Drive disk and with Word's real saves? |
+| `android-docx` | Does a DOCX picked with Android's system picker open, and open again after the app was closed? (as Gutter's `android-library` spike) Do its date and size change when Google Drive brings a version edited elsewhere? |
+| `follow-file` **(done)** | Can the app follow the file's changes (polling or OS notifications)? At what cost, on the Google Drive disk and with Word's saves? **Yes on the computer, by polling every second; no measurable cost** ([report](spikes/follow-file.md)). Android moves to `android-docx` |
 | `save-pdf` | Can a PDF made by the app be saved or shared on Android and on Windows? |
 | `touch-editing` | Does dragging borders and balloons with a finger, next to pinch zoom, stay precise? |
 

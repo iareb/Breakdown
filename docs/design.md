@@ -114,7 +114,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 | App shell | Tauri 2 | As in Gutter; opens and saves files, can tell when the DOCX changes on disk |
 | Interface | Svelte 5 + Vite | As in Gutter; reactivity suits an editor |
 | Reading DOCX | TypeScript (ZIP + XML) | A DOCX is a ZIP archive with an XML file; reading each paragraph's style and text is simple. The prototype does it with what the browser already has (`DecompressionStream`, `DOMParser`), no libraries |
-| Detecting file changes | To measure (see [Reloading the script](#reloading-the-script)) | Candidates: OS notifications (Tauri's file system plugin) or polling the file's date and size |
+| Detecting file changes | Polling the file's date and size every second, in Rust | Measured in the [`follow-file` spike](spikes/follow-file.md): sees Word-style saves and changes from the cloud on the Drive disk, at no measurable cost; the same strategy works on Android |
 | Parser and layout engine | Plain TypeScript, **independent of the UI and of Tauri** | Tested on its own, and could run in a web version one day |
 | Drawing pages | SVG in the webview | Unlike Gutter (huge images on canvas), this needs vector shapes, text and interaction on borders; pages are few and simple |
 | PDF export | A small PDF writer of our own (from the prototype) | Vector, A4 and A3, selectable text, no libraries |
@@ -123,7 +123,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 
 **What mobile adds** (to verify on a real phone, not on paper):
 
-- **Opening and following the DOCX on Android:** no ordinary paths, but `content://` addresses (Gutter solved this with a native plugin that keeps the permission). Polling date and size has to be rebuilt on top of that plugin.
+- **Opening and following the DOCX on Android:** no ordinary paths, but `content://` addresses (Gutter solved this with a native plugin that keeps the permission). Polling date and size has to be rebuilt on top of that plugin (the `android-docx` spike checks that they change when Drive brings a new version).
 - **Saving the PDF:** there is no browser "download" in the app; the system's save or share is needed.
 - **Touch interface:** the prototype is built for a mouse (three columns, small handles). A phone needs a single column, editing panels in a bottom sheet and larger handles; dragging borders and balloons has to be tried with touch, next to pinch zoom.
 - **Realistic use on a phone:** looking through the storyboard, flipping through spreads, exporting. Writing and editing the script stays on the computer. How much editing on a phone is really useful is decided by trying it.
@@ -301,15 +301,15 @@ A summary shows how many pages are unchanged, changed, to review. Marks stay unt
 
 ### Noticing that the file changed
 
-**Decided:** the program notices the change by itself and says so (a notice "The script changed" with the summary and a click to reload). **The cost has to be measured, with a change of strategy if it is high.**
+**Decided:** the program notices the change by itself and says so (a notice "The script changed" with the summary and a click to reload). **Measured on 6 December 2026** in the [`follow-file` spike](spikes/follow-file.md): polling every second, no change of strategy needed.
 
 - **Cost of reading the file again:** negligible. The DOCX files are 27–37 KB and are read in a fraction of a second.
-- **Cost of noticing the change:** two strategies. (A) *OS notifications*: no cost at rest, but their reliability has to be checked on a Google Drive virtual disk and with the way Word saves (temporary `~$…` and `~WRL….tmp` files, then a replace). (B) *Polling* the file's date and size every 1–2 seconds: one metadata read, very cheap, works on any disk. If (A) is unreliable, use (B), or both.
-- **Careful:** Word may save while the user is still typing (autosave), and intermediate states can be seen. The file is reloaded only once it has stopped changing (the same in two checks in a row).
+- **Cost of noticing the change:** two strategies. (A) *OS notifications*: no cost at rest, but their reliability has to be checked on a Google Drive virtual disk and with the way Word saves (temporary `~$…` and `~WRL….tmp` files, then a replace). (B) *Polling* the file's date and size every 1–2 seconds: one metadata read, very cheap, works on any disk. **Result:** both saw every change, on `C:` and on the Drive disk, with a Word-style save and with a version uploaded from the web; (A) also gave a false alarm on the Drive disk and does not exist on Android. One check costs 2 ms on the Drive disk, and the app's CPU use with polling every second cannot be told from the app at rest. **Chosen: (B) alone, every second, also with the window in the background,** on the Rust side.
+- **Careful:** Word may save while the user is still typing (autosave), and intermediate states can be seen. The file is reloaded only once it has stopped changing (the same in two checks in a row), and the notice appears only if its fingerprint differs from the last version read. A failed read (Drive offline) keeps the last good version and is reported once.
 
-**When to change strategy:** if noticeable CPU use, or lost or doubled events on the Drive disk, are measured, reloading becomes a manual button with an optional notice when the window comes back to the front.
+**When to change strategy:** if noticeable CPU use, or lost or doubled changes on the Drive disk, ever show up, reloading becomes a manual button with an optional notice when the window comes back to the front. The spike measured neither; the manual button stays as a fallback.
 
-The prototype polls (every 1, 2, 5 or 10 seconds, paused while the tab is hidden) and keeps statistics (checks, mean duration, errors, delay from save to detection). The author tried it with real Word saves: it works. The numbers are still to be reported.
+The prototype polls (every 1, 2, 5 or 10 seconds, paused while the tab is hidden) and keeps statistics (checks, mean duration, errors, delay from save to detection). The author tried it with real Word saves: it works.
 
 ## Export
 
@@ -376,7 +376,7 @@ Everything in the repo (code, comments, docs, commit messages, interface) is in 
 | Layout proposal | Proposed pages for a whole chapter on one preview page | "How many layouts would you change?" on a sample |
 | Editing | Random operations on every page, checked for valid trees; a manual checklist per milestone | No invalid structure, no panel outside the page; pass/fail |
 | Lettering | A preview page with balloons placed in every panel | How many balloons would you move? Are the space and order warnings right? |
-| Change detection | CPU and event measurements on the Drive disk, with real Word saves | Numbers against thresholds: lost/doubled events, CPU at rest |
+| Change detection | CPU and event measurements on the Drive disk, with Word-style saves and a change from the cloud (done: [`follow-file`](spikes/follow-file.md)) | Numbers against thresholds: lost/doubled events, CPU at rest |
 | Reload | Tests with a script edited by hand | The summary tells the truth |
 | Export | The PDF opened in a viewer | A4 pages, readable text, right order |
 
@@ -402,4 +402,4 @@ Before this repo, a single HTML file answered the risk questions visually. It re
 - **Storage for the archive:** SQLite as in Gutter is the plan; one JSON file per storyboard may be enough (M4).
 - **Trash for removed storyboards:** needed or not (M4).
 - **Physical format of the final comic:** A4 is the default working sheet and a project parameter (the tree's ratios are relative, so changing format is easy); printed western comics have other proportions (US about 1:1.55, Franco-Belgian and Italian about 1:1.3–1.4, manga about 1:1.4–1.5; A4 is 1:1.41).
-- **Settled:** name (Breakdown; *Thumbnail*, *Tavola* and *Roughs* discarded), license (MIT), A4 portrait as default, page 1 alone on the right in spreads, panel contents (number and text, lettering to try, no sketches), implicit rules (shots as a weak, editable preference), reload (automatic, cost to measure), repo language (English), other authors (not a goal).
+- **Settled:** name (Breakdown; *Thumbnail*, *Tavola* and *Roughs* discarded), license (MIT), A4 portrait as default, page 1 alone on the right in spreads, panel contents (number and text, lettering to try, no sketches), implicit rules (shots as a weak, editable preference), reload (automatic, by polling every second: cost measured, negligible), repo language (English), other authors (not a goal).
