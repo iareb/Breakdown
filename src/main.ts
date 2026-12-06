@@ -1,8 +1,9 @@
 import { mount } from 'svelte'
 import './app.css'
-import App from './App.svelte'
+// Spike follow-file: the spike's screen replaces the app on this branch
+import Spike from './Spike.svelte'
 
-const app = mount(App, {
+const app = mount(Spike, {
   target: document.getElementById('app')!,
 })
 
