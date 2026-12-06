@@ -1,0 +1,25 @@
+# Normalize text files to LF in the repo and on checkout,
+# so Windows and Linux contributors produce identical diffs.
+* text=auto eol=lf
+
+# Windows-only scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never diff or convert
+*.docx binary
+*.odt binary
+*.zip binary
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary

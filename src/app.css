@@ -1,0 +1,26 @@
+:root {
+  --bg: #121418;
+  --card: #1b1f26;
+  --line: #2d3440;
+  --ink: #e9ecf1;
+  --muted: #9aa3b2;
+  --accent: #f2b84b;
+  --paper: #fbfaf6;
+
+  color-scheme: dark;
+  font:
+    15px/1.45 system-ui,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}

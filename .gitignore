@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+
+# Frontend build output
+dist/
+build/
+.svelte-kit/
+*.tsbuildinfo
+.vite/
+vite.config.ts.timestamp-*
+
+# Rust / Tauri
+target/
+src-tauri/gen/schemas/
+
+# Tests and benchmarks
+fixtures/generated/
+fixtures/local/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+bench-results/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Scripts are unpublished work: only scripts generated from scripts/ are used in tests,
+# and they live in fixtures/generated/. Real scripts stay in fixtures/local/.
+*.docx
+~$*
+# The HTML prototype embeds real scripts and never enters the repo
+Breakdown_prototipo.html
+prototipo/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json
+CLAUDE.local.md
