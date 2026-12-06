@@ -1,0 +1,85 @@
+# Roadmap
+
+How we get from an empty repo to a first usable version. The reasons behind each milestone are in the [design document](design.md); this file breaks them into concrete steps.
+
+## Workflow
+
+Breakdown has a single maintainer, so there are no pull requests: work lands directly on `main`.
+
+1. The agent makes the change in the working tree and runs it locally.
+2. The agent hands over a commit message and a short manual checklist (how to try it in under 5 minutes).
+3. The maintainer runs the checklist, commits and pushes.
+4. CI runs on every push to `main`. A red CI is fixed before anything else.
+
+Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never merged; only their write-up in `docs/spikes/` lands on `main`.
+
+## Status
+
+| Milestone | State |
+| --- | --- |
+| Prototype (single HTML file, outside the repo) | **Done** (Dec 5, 2026): validated by the author, see the [design document](design.md#the-prototype) |
+| M0 — Skeleton | In progress (Dec 6, 2026) |
+
+The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
+
+## M0 — Skeleton
+
+| Step | Content | How to try it |
+| --- | --- | --- |
+| 0.1 Scaffold | Tauri 2 + Svelte 5 + TypeScript + Vite with pnpm, configuration from Gutter; a dark window with the app's name; icons from `app-icon.svg` | `pnpm tauri dev` opens the window |
+| 0.2 Tooling | ESLint, Prettier, `svelte-check`, Vitest, clippy, rustfmt; a first core module with its test (the 64-bit FNV-1a fingerprint the archive will use) | `pnpm check` and `pnpm test` pass |
+| 0.3 CI | GitHub Actions on every push: checks, tests, build on Windows and Ubuntu | Green check next to the commit on GitHub |
+| 0.4 Docs | `AGENTS.md`, `CLAUDE.md`, README, design document, this roadmap, setup guide, `fixtures/README.md` | Read on GitHub |
+| 0.5 Issue templates | Bug report form with steps to reproduce | Opening a new issue on GitHub shows the form |
+
+## M0.5 — Risk check on mobile and desktop
+
+Each spike answers one yes/no question. Results go to `docs/spikes/<name>.md` with numbers and screenshots; every "no" updates `design.md` before M1 starts.
+
+| Spike | Question |
+| --- | --- |
+| `android-docx` | Does a DOCX picked with Android's system picker open, and open again after the app was closed? (as Gutter's `android-library` spike) |
+| `follow-file` | Can the app follow the file's changes on Android and on desktop (polling or OS notifications)? At what cost, on the Google Drive disk and with Word's real saves? |
+| `save-pdf` | Can a PDF made by the app be saved or shared on Android and on Windows? |
+| `touch-editing` | Does dragging borders and balloons with a finger, next to pinch zoom, stay precise? |
+
+## M1 — Core in TypeScript, with tests
+
+The prototype's DOM-free core, ported module by module into `src/core/` and rewritten with types. Each module lands with its tests.
+
+| Step | Content | How to try it |
+| --- | --- | --- |
+| 1.1 Test scripts | `pnpm fixtures` generates made-up DOCX scripts in `fixtures/generated/` with every quirk of the real format (see the [design document](design.md#developing-with-agents-and-validation)) | The files open in Word with the Comics styles |
+| 1.2 Reading DOCX | ZIP + XML into paragraphs with style and emphasis, split bold runs joined | Tests on generated scripts |
+| 1.3 Parser | Chapter, pages, panels, page notes, balloons; double pages and splashes from all signals; checks and import report | Expected pages, panels and balloons per generated script; on the real scripts, when present: 63 / 263 / 217 |
+| 1.4 Layout hints | The rule-based vocabulary, as data | Every sentence of the hint list recognized with its expected meaning; unrecognized ones listed |
+| 1.5 Layout engine | Tree model, candidates, score with hints and shot weights, explanations, "another proposal" | Deterministic proposals; hints satisfied as in the prototype (24 of 27 on the real scripts) |
+| 1.6 Editing operations | Split, merge, delete added panels, swap, panel shape, group arrangement, minimum size | Random operations on every page never give an invalid tree |
+| 1.7 Spreads, diff and adaptation | Printed spreads, comparing two versions of a chapter, adapting a layout to a new panel count | Tests with scripts edited by hand |
+| 1.8 Lettering and PDF writer | Text fitting, automatic placement, checks; the PDF writer | No overlap or overflow on generated balloons; generated PDFs open with the expected pages and sizes |
+
+## M2 — View and proposal (desktop)
+
+Importing a script, the import report, the chapter grid, the page view with the proposal and its reasons, spreads.
+
+## M3 — Editing and saving
+
+Borders, shape, group, split and merge, swap, undo and redo; the work saved per storyboard.
+
+## M4 — Archive
+
+The opening screen, like Gutter's library: covers, "Continue working", adding files and folders (several at once), removing with confirmation, missing storyboards and "Find again", importing the prototype's project file. Storage confirmed here (SQLite as in Gutter, or JSON files). It comes after editing because work has to be saved per storyboard, and before reloading because reloading needs a storyboard's identity.
+
+## M5 — Follow the file and reload
+
+With the summary of changed pages, layouts kept or adapted, "to review" marks.
+
+## M6 — Lettering and PDF export
+
+## M7 — Mobile
+
+One-column interface, touch, saving and sharing the PDF, opening files and folders on Android (archive in two columns, long press for the menu).
+
+## Later
+
+An embedded comic lettering font, page sizes other than A4, slanted and inset panels, the other platforms.
