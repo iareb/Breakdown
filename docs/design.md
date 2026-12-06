@@ -2,7 +2,7 @@
 
 Started on 5 December 2026. This file is the source of the design; an Italian guide kept in step with it lives outside the repo.
 
-> **Status (6 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created for M0. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
+> **Status (6 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created and M0 (the skeleton) is done. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
 
 **Glossary:**
 

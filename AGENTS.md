@@ -59,6 +59,7 @@ Package manager is pnpm. Run everything from the repo root. Installing the toolc
 | Only the web side / only Rust | `pnpm check:web` / `pnpm check:rust` |
 | Format everything (Prettier + rustfmt) | `pnpm format` |
 | All tests (Vitest + `cargo test`) | `pnpm test` |
+| Generate the test scripts in `fixtures/generated/` | `pnpm fixtures` |
 | Make the app icons from `app-icon.svg` | `pnpm tauri icon app-icon.svg` |
 | Run the app on an Android phone | `pnpm tauri android dev` |
 | Build desktop app and installers | `pnpm tauri build` |
@@ -73,7 +74,8 @@ Tooling: ESLint (flat config in `eslint.config.js`) and Prettier (`.prettierrc.j
 | --- | --- |
 | `src/` | Frontend: Svelte UI, `strings.ts` with all interface text; `src/core/` holds the TypeScript core |
 | `src-tauri/` | Native side: Rust crate, Tauri config, icons, capabilities |
-| `fixtures/` | Test scripts: `generated/` from a script in `scripts/`, `local/` for the author's real scripts; both ignored by git, see `fixtures/README.md` |
+| `scripts/` | Development scripts in TypeScript, run directly by Node: `make-fixtures.ts` and the DOCX writer it uses, `docx.ts` |
+| `fixtures/` | Test scripts: `generated/` from `pnpm fixtures`, `local/` for the author's real scripts; both ignored by git, see `fixtures/README.md` |
 | `docs/` | Design document, roadmap, setup guide; spike reports and milestone checklists as they come |
 | `app-icon.svg` | Source of the app icons |
 | `.github/workflows/ci.yml` | CI: `pnpm check`, `pnpm test` and a release build on Ubuntu and Windows |

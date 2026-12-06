@@ -18,7 +18,9 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | Milestone | State |
 | --- | --- |
 | Prototype (single HTML file, outside the repo) | **Done** (Dec 5, 2026): validated by the author, see the [design document](design.md#the-prototype) |
-| M0 — Skeleton | In progress (Dec 6, 2026) |
+| M0 — Skeleton | **Done** (Dec 6, 2026): `pnpm check` and `pnpm test` pass, the app opens on Windows, CI green on Ubuntu and Windows |
+| M0.5 — Risk check | Next |
+| M1 — Core | In progress: 1.1 done (Dec 6) |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
 
@@ -49,7 +51,7 @@ The prototype's DOM-free core, ported module by module into `src/core/` and rewr
 
 | Step | Content | How to try it |
 | --- | --- | --- |
-| 1.1 Test scripts | `pnpm fixtures` generates made-up DOCX scripts in `fixtures/generated/` with every quirk of the real format (see the [design document](design.md#developing-with-agents-and-validation)) | The files open in Word with the Comics styles |
+| 1.1 Test scripts **(done)** | `pnpm fixtures` generates four made-up DOCX scripts in `fixtures/generated/` with every quirk of the real format, each with its expected result (see [fixtures/README.md](../fixtures/README.md)). Checked against the prototype's parser: same pages, panels, balloons, hints and warnings | The files open in Word with the Comics styles |
 | 1.2 Reading DOCX | ZIP + XML into paragraphs with style and emphasis, split bold runs joined | Tests on generated scripts |
 | 1.3 Parser | Chapter, pages, panels, page notes, balloons; double pages and splashes from all signals; checks and import report | Expected pages, panels and balloons per generated script; on the real scripts, when present: 63 / 263 / 217 |
 | 1.4 Layout hints | The rule-based vocabulary, as data | Every sentence of the hint list recognized with its expected meaning; unrecognized ones listed |
