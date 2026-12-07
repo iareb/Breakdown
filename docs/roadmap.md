@@ -20,7 +20,7 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | Prototype (single HTML file, outside the repo) | **Done** (Dec 5, 2026): validated by the author, see the [design document](design.md#the-prototype) |
 | M0 — Skeleton | **Done** (Dec 6, 2026): `pnpm check` and `pnpm test` pass, the app opens on Windows, CI green on Ubuntu and Windows |
 | M0.5 — Risk check | **Done** (Dec 7, 2026): four spikes, see below; on a phone the script is checked once when a storyboard opens |
-| M1 — Core | In progress: 1.1 done (Dec 6) |
+| M1 — Core | In progress: 1.1 (Dec 6) and 1.2 (Dec 7) done |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
 
@@ -52,7 +52,7 @@ The prototype's DOM-free core, ported module by module into `src/core/` and rewr
 | Step | Content | How to try it |
 | --- | --- | --- |
 | 1.1 Test scripts **(done)** | `pnpm fixtures` generates four made-up DOCX scripts in `fixtures/generated/` with every quirk of the real format, each with its expected result (see [fixtures/README.md](../fixtures/README.md)). Checked against the prototype's parser: same pages, panels, balloons, hints and warnings | The files open in Word with the Comics styles |
-| 1.2 Reading DOCX | ZIP + XML into paragraphs with style and emphasis, split bold runs joined | Tests on generated scripts |
+| 1.2 Reading DOCX **(done)** | `src/core/docx.ts`: ZIP and XML read without a DOM (`zip.ts`, `xml.ts`), into paragraphs with style id and name, runs of bold, italic and underline, split runs joined; tables kept as text; deleted text left out. A broken file gives a coded error (not a ZIP, old `.doc` or password, not a document, damaged) | Every paragraph of the four generated scripts read back as written, plus tests on odd documents (revisions, text boxes, content controls, character styles, Strict namespace) |
 | 1.3 Parser | Chapter, pages, panels, page notes, balloons; double pages and splashes from all signals; checks and import report | Expected pages, panels and balloons per generated script; on the real scripts, when present: 63 / 263 / 217 |
 | 1.4 Layout hints | The rule-based vocabulary, as data | Every sentence of the hint list recognized with its expected meaning; unrecognized ones listed |
 | 1.5 Layout engine | Tree model, candidates, score with hints and shot weights, explanations, "another proposal" | Deterministic proposals; hints satisfied as in the prototype (24 of 27 on the real scripts) |

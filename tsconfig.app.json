@@ -14,8 +14,11 @@
      * of JS in `.svelte` files.
      */
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "checkJs": true,
     "moduleDetection": "force"
   },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"],
+  // Tests run in Node and import the generators in scripts/: tsconfig.node.json checks them
+  "exclude": ["src/**/*.test.ts"]
 }

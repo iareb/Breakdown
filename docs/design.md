@@ -113,7 +113,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 | --- | --- | --- |
 | App shell | Tauri 2 | As in Gutter; opens and saves files, can tell when the DOCX changes on disk |
 | Interface | Svelte 5 + Vite | As in Gutter; reactivity suits an editor |
-| Reading DOCX | TypeScript (ZIP + XML) | A DOCX is a ZIP archive with an XML file; reading each paragraph's style and text is simple. The prototype does it with what the browser already has (`DecompressionStream`, `DOMParser`), no libraries |
+| Reading DOCX | TypeScript (ZIP + XML) | A DOCX is a ZIP archive with an XML file; reading each paragraph's style and text is simple. No libraries: `DecompressionStream` for the ZIP and a small XML reader of our own instead of the prototype's `DOMParser`, so the core runs without a DOM (in tests, in Node) |
 | Detecting file changes | Desktop: polling the file's date and size every second, in Rust. Android: one check when a storyboard opens | Measured in the [`follow-file`](spikes/follow-file.md) and [`android-docx`](spikes/android-docx.md) spikes: on the desktop polling sees Word-style saves and changes from the cloud at no measurable cost; on a phone it costs about 8% of a core for the app and 3% for Drive |
 | Parser and layout engine | Plain TypeScript, **independent of the UI and of Tauri** | Tested on its own, and could run in a web version one day |
 | Drawing pages | SVG in the webview | Unlike Gutter (huge images on canvas), this needs vector shapes, text and interaction on borders; pages are few and simple |

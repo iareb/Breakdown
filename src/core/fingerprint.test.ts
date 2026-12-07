@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fnv1a64 } from './fingerprint'
+import { fnv1a64 } from './fingerprint.ts'
 
 describe('fnv1a64', () => {
   it('matches the reference values of FNV-1a 64', () => {

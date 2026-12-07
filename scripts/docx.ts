@@ -122,7 +122,7 @@ function coreXml(title: string): string {
 
 /** The DOCX file of a script. */
 export function writeDocx(script: Script): Uint8Array {
-  return zip([
+  return writeZip([
     ['[Content_Types].xml', CONTENT_TYPES_XML],
     ['_rels/.rels', ROOT_RELS_XML],
     ['word/document.xml', documentXml(script)],
@@ -133,10 +133,10 @@ export function writeDocx(script: Script): Uint8Array {
 }
 
 /**
- * A ZIP archive with deflated entries. Every entry is dated 1 January 1980, the earliest date
+ * A ZIP archive with deflated entries (also used by tests to build odd DOCX files). Every entry is dated 1 January 1980, the earliest date
  * ZIP can store, so the same input always gives the same bytes.
  */
-function zip(entries: [name: string, content: string][]): Uint8Array {
+export function writeZip(entries: [name: string, content: string][]): Uint8Array {
   const DOS_DATE = (0 << 9) | (1 << 5) | 1
   const local: Buffer[] = []
   const central: Buffer[] = []
