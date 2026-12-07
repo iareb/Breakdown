@@ -19,7 +19,7 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | --- | --- |
 | Prototype (single HTML file, outside the repo) | **Done** (Dec 5, 2026): validated by the author, see the [design document](design.md#the-prototype) |
 | M0 — Skeleton | **Done** (Dec 6, 2026): `pnpm check` and `pnpm test` pass, the app opens on Windows, CI green on Ubuntu and Windows |
-| M0.5 — Risk check | In progress: `follow-file` and `android-docx` done (Dec 6), `save-pdf` done (Dec 7) |
+| M0.5 — Risk check | **Done** (Dec 7, 2026): four spikes, see below; on a phone the script is checked once when a storyboard opens |
 | M1 — Core | In progress: 1.1 done (Dec 6) |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
@@ -43,7 +43,7 @@ Each spike answers one yes/no question. Results go to `docs/spikes/<name>.md` wi
 | `android-docx` **(done)** | Does a DOCX picked with Android's system picker open, and open again after the app was closed? (as Gutter's `android-library` spike) Do its date and size change when Google Drive brings a version edited elsewhere? **Yes from Google Drive, and again after the app was closed; following it costs too much on a phone and Drive gave the old version: one check when a storyboard opens** ([report](spikes/android-docx.md)) |
 | `follow-file` **(done)** | Can the app follow the file's changes (polling or OS notifications)? At what cost, on the Google Drive disk and with Word's saves? **Yes on the computer, by polling every second; no measurable cost** ([report](spikes/follow-file.md)). On Android, see `android-docx` |
 | `save-pdf` **(done)** | Can a PDF made by the app be saved or shared on Android and on Windows? **Yes: the save dialog on Windows; "Save to…" and "Share" on Android** ([report](spikes/save-pdf.md)) |
-| `touch-editing` | Does dragging borders and balloons with a finger, next to pinch zoom, stay precise? |
+| `touch-editing` **(done)** | Does dragging borders and balloons with a finger, next to pinch zoom, stay precise? **Yes: borders and balloons end where the finger lifts, at 90 frames a second; a pinch zooms around the fingers and moves nothing; Gutter's view module reused as it is** ([report](spikes/touch-editing.md)) |
 
 ## M1 — Core in TypeScript, with tests
 

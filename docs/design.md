@@ -125,7 +125,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 
 - **Opening and following the DOCX on Android:** no ordinary paths, but `content://` addresses (Gutter solved this with a native plugin that keeps the permission). The [`android-docx` spike](spikes/android-docx.md) confirmed it for a script on Google Drive: picked, kept, read again after the app was closed. There is no polling on a phone: one check when a storyboard opens, and the phone shows the script as Drive has it there.
 - **Saving the PDF:** there is no browser "download" in the app; the system's save or share is needed. The [`save-pdf` spike](spikes/save-pdf.md) confirmed both: "Save to…" (the system asks where, Google Drive included) and "Share" (the share sheet), through the `documents` plugin.
-- **Touch interface:** the prototype is built for a mouse (three columns, small handles). A phone needs a single column, editing panels in a bottom sheet and larger handles; dragging borders and balloons has to be tried with touch, next to pinch zoom.
+- **Touch interface:** the prototype is built for a mouse (three columns, small handles). A phone needs a single column, editing panels in a bottom sheet and larger handles; dragging borders and balloons has to be tried with touch, next to pinch zoom. The [`touch-editing` spike](spikes/touch-editing.md) did: borders and balloons end exactly where the finger lifts, on the fitted page and zoomed, at 90 frames a second; a second finger cancels a drag and zooms. Borders take the finger 48 CSS pixels wide (7.6 mm on the glass), and nothing on screen may change size while a gesture runs.
 - **Realistic use on a phone:** looking through the storyboard, flipping through spreads, exporting. Writing and editing the script stays on the computer. How much editing on a phone is really useful is decided by trying it.
 
 ### What can be reused from Gutter
@@ -135,7 +135,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 | Tauri 2 + Svelte + Vite + TypeScript skeleton, build configuration, CI | High: reused in M0 |
 | Rules for working with agents (`AGENTS.md`, `CLAUDE.md`, milestone checklists, small commits) | High: same method |
 | The `documents` plugin for Android files and folders | High in M7 |
-| Zoom and pan engine (`src/core/`) | Medium: needed to zoom and move the page in the editor; its gestures are built for images and would need adapting to vector drawing |
+| Zoom and pan engine (`src/core/`) | High for `view.ts`: the [`touch-editing` spike](spikes/touch-editing.md) used it as it is for the editor's zoom and pan; its gesture engine is built for reading and is not reused |
 | Image rendering pipeline, archive reading in Rust | Low |
 
 ## Architecture
