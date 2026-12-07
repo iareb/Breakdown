@@ -24,6 +24,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             describe,
             stat,
             read,
+            save_as,
+            share,
             held,
             release
         ])
@@ -138,6 +140,18 @@ async fn stat<R: Runtime>(app: AppHandle<R>, uri: String) -> Result<Value, Strin
 #[tauri::command]
 async fn read<R: Runtime>(app: AppHandle<R>, uri: String) -> Result<Value, String> {
     run(app, "read", serde_json::json!({ "uri": uri })).await
+}
+
+/// "Save to…": `{ name, mime, data }` with the bytes in base64; the system asks where.
+#[tauri::command]
+async fn save_as<R: Runtime>(app: AppHandle<R>, args: Value) -> Result<Value, String> {
+    run(app, "saveAs", args).await
+}
+
+/// "Share": `{ name, mime, data }`; the system's share sheet offers the file to other apps.
+#[tauri::command]
+async fn share<R: Runtime>(app: AppHandle<R>, args: Value) -> Result<Value, String> {
+    run(app, "share", args).await
 }
 
 /// The permissions the app keeps.

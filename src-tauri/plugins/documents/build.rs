@@ -5,6 +5,8 @@ const COMMANDS: &[&str] = &[
     "describe",
     "stat",
     "read",
+    "save_as",
+    "share",
     "held",
     "release",
 ];

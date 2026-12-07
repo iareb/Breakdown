@@ -1,11 +1,14 @@
 package io.github.iareb.breakdown.documents
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
+import android.util.Base64
+import androidx.core.content.FileProvider
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -29,6 +32,17 @@ class PickArgs {
 class UriArgs {
     lateinit var uri: String
 }
+
+@InvokeArg
+class FileArgs {
+    /** The name offered to the reader, e.g. "Chapter 3_storyboard.pdf". */
+    lateinit var name: String
+    var mime: String = "application/pdf"
+    /** The file's bytes, in base64: plugin arguments travel as JSON. */
+    lateinit var data: String
+}
+
+private fun ms(since: Long) = (System.nanoTime() - since) / 1_000_000.0
 
 private fun failure(e: Throwable) = e.javaClass.simpleName + ": " + (e.message ?: "")
 
@@ -234,6 +248,80 @@ class DocumentsPlugin(private val activity: Activity) : Plugin(activity) {
             res.put("error", failure(e))
         }
         res.put("ms", (System.nanoTime() - started) / 1_000_000.0)
+        invoke.resolve(res)
+    }
+
+    /** "Save to…": the system asks where (the phone, Google Drive, …) and under what name. */
+    @Command
+    fun saveAs(invoke: Invoke) {
+        val args = invoke.parseArgs(FileArgs::class.java)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.type = args.mime
+        intent.putExtra(Intent.EXTRA_TITLE, args.name)
+        startActivityForResult(invoke, intent, "savePlaceChosen")
+    }
+
+    @ActivityCallback
+    fun savePlaceChosen(invoke: Invoke, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            invoke.reject("cancelled")
+            return
+        }
+        val res = JSObject()
+        try {
+            val t0 = System.nanoTime()
+            val bytes = Base64.decode(invoke.parseArgs(FileArgs::class.java).data, Base64.DEFAULT)
+            res.put("decodeMs", ms(t0))
+            val t1 = System.nanoTime()
+            // "wt" truncates a file that was already there; not every provider knows it
+            val out = try { resolver.openOutputStream(uri, "wt") } catch (e: Exception) { resolver.openOutputStream(uri, "w") }
+            out?.use { it.write(bytes) } ?: throw Exception("no stream")
+            res.put("writeMs", ms(t1))
+            res.put("bytes", bytes.size)
+        } catch (e: Exception) {
+            res.put("error", failure(e))
+        }
+        val about = describeUri(uri)
+        res.put("uri", uri.toString())
+        res.put("name", about.optString("name"))
+        res.put("sizeAfter", about.optLong("size", -1))
+        invoke.resolve(res)
+    }
+
+    private var shareStarted = 0L
+
+    /** "Share": the file goes to the app cache and the system's share sheet offers it to other apps. */
+    @Command
+    fun share(invoke: Invoke) {
+        val args = invoke.parseArgs(FileArgs::class.java)
+        try {
+            shareStarted = System.nanoTime()
+            val bytes = Base64.decode(args.data, Base64.DEFAULT)
+            val dir = java.io.File(activity.cacheDir, "share")
+            dir.mkdirs()
+            dir.listFiles()?.forEach { it.delete() } // only the last shared file is kept
+            val file = java.io.File(dir, args.name)
+            file.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND)
+            send.type = args.mime
+            send.putExtra(Intent.EXTRA_STREAM, uri)
+            send.clipData = ClipData.newRawUri(args.name, uri)
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivityForResult(invoke, Intent.createChooser(send, null), "shareClosed")
+        } catch (e: Exception) {
+            invoke.reject(failure(e))
+        }
+    }
+
+    @ActivityCallback
+    fun shareClosed(invoke: Invoke, result: ActivityResult) {
+        val res = JSObject()
+        // the share sheet's result says little: most apps answer "cancelled" even after sending
+        res.put("resultCode", result.resultCode)
+        res.put("secondsOpen", ms(shareStarted) / 1000.0)
         invoke.resolve(res)
     }
 

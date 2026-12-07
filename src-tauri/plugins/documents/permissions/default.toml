@@ -2,4 +2,4 @@
 
 [default]
 description = "Every command of the plugin."
-permissions = ["allow-pick-files", "allow-pick-folder", "allow-list-folder", "allow-describe", "allow-stat", "allow-read", "allow-held", "allow-release"]
+permissions = ["allow-pick-files", "allow-pick-folder", "allow-list-folder", "allow-describe", "allow-stat", "allow-read", "allow-save-as", "allow-share", "allow-held", "allow-release"]
