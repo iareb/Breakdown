@@ -117,14 +117,14 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 | Detecting file changes | Desktop: polling the file's date and size every second, in Rust. Android: one check when a storyboard opens | Measured in the [`follow-file`](spikes/follow-file.md) and [`android-docx`](spikes/android-docx.md) spikes: on the desktop polling sees Word-style saves and changes from the cloud at no measurable cost; on a phone it costs about 8% of a core for the app and 3% for Drive |
 | Parser and layout engine | Plain TypeScript, **independent of the UI and of Tauri** | Tested on its own, and could run in a web version one day |
 | Drawing pages | SVG in the webview | Unlike Gutter (huge images on canvas), this needs vector shapes, text and interaction on borders; pages are few and simple |
-| PDF export | A small PDF writer of our own (from the prototype) | Vector, A4 and A3, selectable text, no libraries |
+| PDF export | A small PDF writer of our own (from the prototype), in the webview | Vector, A4 and A3, selectable text, no libraries; 63 pages in 5 ms on the computer, 10 ms on the phone ([`save-pdf` spike](spikes/save-pdf.md)) |
 | Storage | SQLite in Rust, as in Gutter (to confirm in M4) | The archive; see [The archive](#the-archive) |
 | Tests | Vitest, on generated scripts that copy the real format | Expected numbers (pages, panels, balloons) checkable without reading code |
 
 **What mobile adds** (to verify on a real phone, not on paper):
 
 - **Opening and following the DOCX on Android:** no ordinary paths, but `content://` addresses (Gutter solved this with a native plugin that keeps the permission). The [`android-docx` spike](spikes/android-docx.md) confirmed it for a script on Google Drive: picked, kept, read again after the app was closed. There is no polling on a phone: one check when a storyboard opens, and the phone shows the script as Drive has it there.
-- **Saving the PDF:** there is no browser "download" in the app; the system's save or share is needed.
+- **Saving the PDF:** there is no browser "download" in the app; the system's save or share is needed. The [`save-pdf` spike](spikes/save-pdf.md) confirmed both: "Save to…" (the system asks where, Google Drive included) and "Share" (the share sheet), through the `documents` plugin.
 - **Touch interface:** the prototype is built for a mouse (three columns, small handles). A phone needs a single column, editing panels in a bottom sheet and larger handles; dragging borders and balloons has to be tried with touch, next to pinch zoom.
 - **Realistic use on a phone:** looking through the storyboard, flipping through spreads, exporting. Writing and editing the script stays on the computer. How much editing on a phone is really useful is decided by trying it.
 
@@ -315,6 +315,8 @@ The prototype polls (every 1, 2, 5 or 10 seconds, paused while the tab is hidden
 ## Export
 
 The best format for a storyboard is **PDF**: it prints, shares, opens everywhere and stays vector. One PDF page per comic page (A4); double pages become a double sheet (A3 landscape). Four contents: *structure* (numbers and shots), *text* (description and dialogue in each panel), *lettering* (balloons and SFX as placed) and *blank pages* (only the borders, to print and draw on). The PDF is written by the program itself, without libraries, with the standard Helvetica font; a free comic font can be embedded later. Each page has the footer "chapter · p. N".
+
+**Saving** (the [`save-pdf` spike](spikes/save-pdf.md), 7 December 2026): on a computer, the system's save dialog, with the name `<chapter>_storyboard_<content>.pdf`, and Rust writes the bytes. On Android, two buttons: **"Save to…"** (the system asks where, Google Drive included) and **"Share"** (the share sheet). After saving, the app says the name the system gave back; after sharing it says nothing, because Android does not tell whether the file was sent.
 
 ## The archive
 
