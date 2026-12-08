@@ -1,58 +1,64 @@
 <script lang="ts">
-  import { strings } from './strings'
+  import { strings } from './strings.ts'
+  import ChapterView from './ui/ChapterView.svelte'
+  import { session } from './ui/session.svelte.ts'
+  import Start from './ui/Start.svelte'
 </script>
 
-<main>
-  <svg class="mark" viewBox="0 0 64 88" aria-hidden="true">
-    <rect x="1" y="1" width="62" height="86" rx="2" />
-    <path d="M8 8h48v26H8zM8 40h22v40H8zM36 40h20v18H36zM36 62h20v18H36z" />
-  </svg>
-  <h1>{strings.appName}</h1>
-  <p class="tagline">{strings.tagline}</p>
-  <p class="muted">{strings.emptyArchive}</p>
-</main>
+<div class="app">
+  {#if session.error}
+    <div class="error" role="alert">
+      <p>
+        <strong>{strings.openError.title(session.error.name)}</strong>
+        {strings.openError[session.error.code]}
+      </p>
+      <button class="close" aria-label={strings.dismiss} onclick={() => (session.error = null)}>
+        ×
+      </button>
+    </div>
+  {/if}
+  <div class="screen">
+    {#if session.script}
+      <ChapterView script={session.script} />
+    {:else}
+      <Start />
+    {/if}
+  </div>
+</div>
 
 <style>
-  main {
+  .app {
     height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 16px;
-    text-align: center;
   }
 
-  .mark {
-    width: 64px;
-    margin-bottom: 12px;
+  .screen {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
   }
 
-  .mark rect {
-    fill: var(--paper);
+  .error {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px 10px 20px;
+    background: #3a1d1d;
+    border-bottom: 1px solid #6b2f2f;
   }
 
-  .mark path {
-    fill: none;
-    stroke: var(--bg);
-    stroke-width: 2.5;
-  }
-
-  h1 {
+  .error p {
+    flex: 1;
     margin: 0;
-    font-size: 28px;
-    letter-spacing: 0.02em;
   }
 
-  .tagline {
-    margin: 0;
-    color: var(--accent);
-  }
-
-  .muted {
-    margin: 12px 0 0;
-    color: var(--muted);
-    font-size: 13px;
+  .close {
+    padding: 0 8px;
+    border: none;
+    background: none;
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1;
   }
 </style>

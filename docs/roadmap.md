@@ -21,6 +21,7 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | M0 — Skeleton | **Done** (Dec 6, 2026): `pnpm check` and `pnpm test` pass, the app opens on Windows, CI green on Ubuntu and Windows |
 | M0.5 — Risk check | **Done** (Dec 7, 2026): four spikes, see below; on a phone the script is checked once when a storyboard opens |
 | M1 — Core | **Done** (Dec 8, 2026): the prototype's core in `src/core/`, module by module with tests; on the real scripts the same results as the prototype |
+| M2 — View and proposal | In progress: 2.1 (Dec 8) done |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
 
@@ -62,7 +63,16 @@ The prototype's DOM-free core, ported module by module into `src/core/` and rewr
 
 ## M2 — View and proposal (desktop)
 
-Importing a script, the import report, the chapter grid, the page view with the proposal and its reasons, spreads.
+Importing a script, the import report, the chapter grid, the page view with the proposal and its reasons, spreads. Nothing is saved yet (M3): the app shows one script at a time, until it closes.
+
+| Step | Content | How to try it |
+| --- | --- | --- |
+| 2.1 Opening a script **(done)** | "Open script…" on the opening screen (the archive replaces it in M4): the system's open dialog (Tauri's dialog plugin, as in Gutter), Rust reads the bytes, the core parses them and proposes every page. A file that can't be read says why in words (not a ZIP, old `.doc` or password, not a document, damaged). In a plain browser (`pnpm dev`) a file input stands in for the dialog | Each generated script opens and shows its title and its numbers of pages, panels and balloons; a renamed text file and a damaged DOCX each give their message (a DOCX cut short is now "damaged", no longer "not a Word document") |
+| 2.2 Import report | The numbers, every warning in words with its page, the layout hints read and the note sentences that give none; a page links to it. The sentences live in `src/strings.ts`, the formatting is a tested module | Each generated script's report lists exactly its expected warnings and hints |
+| 2.3 Drawing a page | A page as SVG from its layout tree, double pages twice as wide, in the three modes: structure (numbers and shots), text (description and dialogue, flowing as in the PDF), lettering (balloons placed by the core). Text measured with the PDF's Helvetica metrics, so the screen and the PDF break lines alike | Every page of the generated scripts in the three modes, the same as its PDF page |
+| 2.4 Chapter grid and spreads | Every page as a thumbnail in a grid, with marks for double pages, splashes, warnings and hints not followed; or as printed spreads, page 1 alone on the right, page turns marked (↻ on the last panel before turning, ▶ on the first after). A click opens the page | The generated scripts in both views; the double page on its spread, the misaligned one on its own |
+| 2.5 Page view | The page with zoom and pan (Gutter's `view.ts`, as in the `touch-editing` spike), previous and next page, the three modes; the page's script text, read-only; the reasons for the proposal (each hint and how well it is followed, the shots that weighed); "another proposal" moves along the 24 | On `hints.docx` every page shows its hints and reasons; "another proposal" goes through all the proposals and back |
+| 2.6 Settings | Shot weights in an editable table, shots on or off, margins and gutter; proposals recomputed at once. Kept in the webview's storage until M4 settles where settings live | Changing a weight or the margin changes the proposals at once, and stays after closing the app |
 
 ## M3 — Editing and saving
 

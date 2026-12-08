@@ -48,7 +48,12 @@ export function listZip(bytes: Uint8Array): Map<string, ZipEntry> {
       break
     }
   }
-  if (end < 0) throw new ZipError('not-zip', 'Not a ZIP archive')
+  if (end < 0) {
+    // A ZIP cut short (a copy or a sync stopped halfway) still starts like one
+    if (bytes.length >= 4 && view.getUint32(0, true) === LOCAL_FILE_HEADER)
+      throw new ZipError('damaged', 'A ZIP archive cut short')
+    throw new ZipError('not-zip', 'Not a ZIP archive')
+  }
 
   const count = view.getUint16(end + 10, true)
   let p = view.getUint32(end + 16, true)

@@ -76,6 +76,9 @@ describe('listZip and readZipEntry', () => {
     }
     expect(code(() => listZip(new TextEncoder().encode('just some text')))).toBe('not-zip')
     expect(code(() => listZip(new Uint8Array(0)))).toBe('not-zip')
+    // A ZIP cut short starts like one, without its directory at the end
+    const whole = writeZip([['a.xml', 'x'.repeat(5000)]])
+    expect(code(() => listZip(whole.slice(0, whole.length / 2)))).toBe('damaged')
     const ole = new Uint8Array(512)
     ole.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
     expect(code(() => listZip(ole))).toBe('ole')
