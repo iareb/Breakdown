@@ -97,3 +97,51 @@ export function isValidTree(tree: LayoutTree, count: number): boolean {
   ids.sort((a, b) => a - b)
   return ids.length === count && ids.every((v, i) => v === i + 1)
 }
+
+/** Shares proportional to `weights`, none below `min` (or below 0.8/k when k shares can't all). */
+export function ratiosFrom(weights: number[], min: number): number[] {
+  const k = weights.length
+  min = Math.min(min, 0.8 / k)
+  const total = weights.reduce((a, b) => a + b, 0)
+  let ratios = weights.map((x) => x / total)
+  for (let i = 0; i < 6; i++) {
+    let deficit = 0
+    let free = 0
+    ratios.forEach((x) => {
+      if (x < min) deficit += min - x
+      else free += x - min
+    })
+    if (deficit < 1e-9 || free <= 0) break
+    ratios = ratios.map((x) => (x < min ? min : x - ((x - min) / free) * deficit))
+  }
+  return ratios
+}
+
+/** The node at a path of child indexes; `null` when the path leads nowhere. */
+export function nodeAt(tree: LayoutTree, path: number[]): LayoutTree | null {
+  let node: LayoutTree = tree
+  for (const i of path) {
+    if (node.kind !== 'split' || !node.children[i]) return null
+    node = node.children[i]
+  }
+  return node
+}
+
+/** The rectangle of the node at a path. */
+export function rectAt(tree: LayoutTree, path: number[], inner: Rect, gutter: number): Rect {
+  let r = { ...inner }
+  let node = tree
+  for (const i of path) {
+    if (node.kind !== 'split') break
+    const across = node.dir === 'cols'
+    const available = (across ? r.w : r.h) - gutter * (node.children.length - 1)
+    let offset = 0
+    for (let j = 0; j < i; j++) offset += available * node.ratios[j] + gutter
+    const size = available * node.ratios[i]
+    r = across
+      ? { x: r.x + offset, y: r.y, w: size, h: r.h }
+      : { x: r.x, y: r.y + offset, w: r.w, h: size }
+    node = node.children[i]
+  }
+  return r
+}

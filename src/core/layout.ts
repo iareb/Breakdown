@@ -6,7 +6,7 @@
 
 import type { Hint } from './hints.ts'
 import type { Chapter, Page, Shot } from './script.ts'
-import { PAGE_SIZE, panelRects, type LayoutTree, type Rect } from './tree.ts'
+import { PAGE_SIZE, panelRects, ratiosFrom, type LayoutTree, type Rect } from './tree.ts'
 
 export type LayoutOptions = {
   /** Page margin, mm. */
@@ -120,25 +120,6 @@ function* structures(count: number): Generator<Structure> {
 
 const signatureOf = (s: Structure) =>
   s.dir[0] + ':' + s.bands.map((band) => band.map((cell) => cell.length).join('.')).join('|')
-
-/** Shares proportional to `weights`, none below `min` (or below 0.8/k when k shares can't all). */
-function ratiosFrom(weights: number[], min: number): number[] {
-  const k = weights.length
-  min = Math.min(min, 0.8 / k)
-  const total = weights.reduce((a, b) => a + b, 0)
-  let ratios = weights.map((x) => x / total)
-  for (let i = 0; i < 6; i++) {
-    let deficit = 0
-    let free = 0
-    ratios.forEach((x) => {
-      if (x < min) deficit += min - x
-      else free += x - min
-    })
-    if (deficit < 1e-9 || free <= 0) break
-    ratios = ratios.map((x) => (x < min ? min : x - ((x - min) / free) * deficit))
-  }
-  return ratios
-}
 
 function node(dir: 'rows' | 'cols', children: LayoutTree[], ratios: number[]): LayoutTree {
   return children.length === 1 ? children[0] : { kind: 'split', dir, children, ratios }

@@ -249,7 +249,7 @@ Each candidate gets a score against these criteria (explicit constraints weigh f
 
 ### Editing tools
 
-- Drag a border, snapping to common ratios (1/6, 1/4, 1/3, 1/2, 2/3, 3/4, 5/6; Alt moves freely), with a minimum panel size (14 mm).
+- Drag a border, snapping to common ratios (1/6, 1/4, 1/3, 1/2, 2/3, 3/4, 5/6; Alt moves freely), with a minimum panel size (14 mm). The minimum holds for every operation: none makes a panel smaller than 14 mm (or, on a page that already has a smaller one, smaller than that). An operation that would is not applied, and a dragged border stops at the last point that keeps it.
 - Split a panel in two, side by side or stacked; merge two adjacent panels.
 - **Panel shape:** make a panel horizontal or vertical. The program first tries changing only ratios, then rotating the group, and picks the way that changes the page least; it says what it did and which other panels changed, or that it isn't possible without upsetting the page.
 - **Group arrangement:** the sibling panels of the selected one side by side or stacked.
