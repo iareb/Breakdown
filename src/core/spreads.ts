@@ -82,3 +82,24 @@ export function buildSpreads(pages: Page[]): Spread[] {
   }
   return out
 }
+
+/** Where the reader turns the page: the pages before and after each turn, by index. */
+export type PageTurns = {
+  /** Pages whose last panel is read just before turning. */
+  before: Set<number>
+  /** Pages whose first panel is read just after turning. */
+  after: Set<number>
+}
+
+/** The page turns between spreads: the right side (or the double page) before, the left after. */
+export function pageTurns(spreads: Spread[]): PageTurns {
+  const before = new Set<number>()
+  const after = new Set<number>()
+  spreads.forEach((s, i) => {
+    const out = s.kind === 'double' ? s.page : (s.right ?? s.left)
+    const into = s.kind === 'double' ? s.page : (s.left ?? s.right)
+    if (out !== null && i < spreads.length - 1) before.add(out)
+    if (into !== null && i > 0) after.add(into)
+  })
+  return { before, after }
+}

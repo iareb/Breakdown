@@ -6,6 +6,7 @@
   --muted: #9aa3b2;
   --accent: #f2b84b;
   --paper: #fbfaf6;
+  --turn-in: #8ab4ff;
 
   color-scheme: dark;
   font:
@@ -54,4 +55,24 @@ button:disabled,
 .button.disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* A small label on a page or a spread: what kind of page, hints, warnings */
+.mark {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.mark.info {
+  border-color: var(--turn-in);
+  color: var(--turn-in);
+}
+
+.mark.warn {
+  border-color: var(--accent);
+  color: var(--accent);
 }

@@ -1,64 +1,43 @@
 <script lang="ts">
-  import type { OpenScript } from '../core/load.ts'
-  import { pageLabel, pageShapes, sheetSize, type StoryboardContent } from '../core/storyboard.ts'
+  // Every page of the chapter with its marks; a click opens it.
   import { strings } from '../strings.ts'
-  import PageSvg from './PageSvg.svelte'
+  import SheetView from './SheetView.svelte'
+  import type { Mark, Sheet } from './sheets.ts'
 
-  let { script, mode }: { script: OpenScript; mode: StoryboardContent } = $props()
-
-  // Each page with its first proposal, drawn as its PDF page would be
-  const sheets = $derived(
-    script.chapter.pages.map((page, i) => {
-      const first = script.proposals[i]?.proposals[0]
-      const { w, h } = sheetSize(page)
-      const label = pageLabel(page)
-      const shapes = first
-        ? pageShapes(
-            {
-              page,
-              tree: first.tree,
-              margin: script.options.margin,
-              gutter: script.options.gutter,
-              letters: {},
-            },
-            mode,
-            strings.storyboard,
-          )
-        : null
-      return { label, w, h, shapes, double: page.double }
-    }),
-  )
+  let {
+    sheets,
+    marks,
+    onopen,
+  }: { sheets: Sheet[]; marks: Mark[][]; onopen: (index: number) => void } = $props()
 </script>
 
 <ul class="pages">
-  {#each sheets as sheet, i (i)}
+  {#each sheets as sheet (sheet.index)}
     <li class:double={sheet.double}>
-      <figure>
-        {#if sheet.shapes}
-          <PageSvg
-            shapes={sheet.shapes}
-            width={sheet.w}
-            height={sheet.h}
-            label={strings.chapter.page(sheet.label)}
-          />
-        {:else}
-          <div class="empty" style:aspect-ratio="{sheet.w} / {sheet.h}">
-            {strings.chapter.noPanels}
-          </div>
-        {/if}
-        <figcaption>{strings.chapter.page(sheet.label)}</figcaption>
-      </figure>
+      <button
+        class="card"
+        aria-label={strings.chapter.open(sheet.label)}
+        onclick={() => onopen(sheet.index)}
+      >
+        <span class="head">
+          <b>{strings.chapter.page(sheet.label)}</b>
+          <span class="muted">{strings.chapter.panels(sheet.panels)}</span>
+          {#each marks[sheet.index] ?? [] as m, k (k)}
+            <span class="mark {m.tone}" title={m.title || undefined}>{m.text}</span>
+          {/each}
+        </span>
+        <SheetView {sheet} />
+      </button>
     </li>
   {/each}
 </ul>
 
 <style>
   .pages {
-    --page: 300px;
-
     display: flex;
     flex-wrap: wrap;
-    gap: 24px 20px;
+    align-items: flex-start;
+    gap: 20px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -72,27 +51,24 @@
     width: calc(var(--page) * 2);
   }
 
-  figure {
-    margin: 0;
+  .card {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    border-radius: 10px;
+    text-align: left;
   }
 
-  figure :global(svg) {
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
-  }
-
-  .empty {
+  .head {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--paper);
-    color: #777;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin-bottom: 8px;
     font-size: 13px;
   }
 
-  figcaption {
-    margin-top: 6px;
+  .muted {
     color: var(--muted);
-    font-size: 13px;
-    text-align: center;
   }
 </style>

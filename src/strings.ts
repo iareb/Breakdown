@@ -29,11 +29,45 @@ export const strings = {
   chapter: {
     openAnother: 'Open another script…',
     untitled: 'Untitled chapter',
-    tabs: { pages: 'Pages', report: 'Report' },
+    tabs: { pages: 'Pages', spreads: 'Spreads', report: 'Report' },
     /** What the panels show. */
     modes: { structure: 'Structure', text: 'Text', lettering: 'Lettering' },
+    size: 'Size',
     page: (label: string) => `Page ${label}`,
+    panels: (n: number) => (n === 1 ? '1 panel' : `${n} panels`),
     noPanels: 'No panels',
+    open: (label: string) => `Open page ${label}`,
+    back: '← Back',
+  },
+  /** The marks on a page of the grid. */
+  marks: {
+    double: 'double',
+    splash: 'splash',
+    hints: (n: number) => `✎ ${n}`,
+    hintsTitle: 'Layout hints read from the script',
+    notFollowed: (n: number) => `${n} not followed`,
+    notFollowedTitle: 'Layout hints the proposal shown doesn’t follow, or only partly',
+    warnings: (n: number) => `⚠ ${n}`,
+  },
+  /** The pages as printed. */
+  spreads: {
+    intro:
+      'As the comic is printed: page 1 alone on the right, then 2–3, 4–5… Click a page to open it.',
+    legendOut: 'last panel before a page turn',
+    legendIn: 'first panel after it',
+    turnOut: '↻ page turn',
+    turnIn: '▶ after the turn',
+    double: (label: string) => `Double page ${label}`,
+    pair: (left: number | null, right: number | null) => `Pages ${left ?? '·'} | ${right ?? '·'}`,
+    notPrinted: 'not a printed spread',
+    notPrintedTitle:
+      'The double page starts on an odd page, so the printed comic can’t show it across a spread.',
+    thenTurn: '↻ then turn',
+    insideCover: 'inside cover',
+    insideBackCover: 'inside back cover',
+    /** A side left empty because the double page after it can't start there. */
+    emptySide: 'empty',
+    missing: (n: number) => `page ${n} missing`,
   },
   /** Why a script didn't open. */
   openError: {

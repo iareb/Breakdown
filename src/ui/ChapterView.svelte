@@ -1,12 +1,16 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import type { OpenScript } from '../core/load.ts'
   import type { StoryboardContent } from '../core/storyboard.ts'
   import { strings } from '../strings.ts'
   import OpenButton from './OpenButton.svelte'
+  import PageScreen from './PageScreen.svelte'
   import PagesView from './PagesView.svelte'
   import { buildReport } from './report.ts'
   import ReportView from './ReportView.svelte'
   import { session } from './session.svelte.ts'
+  import { drawSheets, pageMarks, spreadsView } from './sheets.ts'
+  import SpreadsView from './SpreadsView.svelte'
 
   let { script }: { script: OpenScript } = $props()
 
@@ -15,50 +19,108 @@
 
   let tab: Tab = $state('pages')
   let mode: Mode = $state('structure')
+  /** The page open on its own, by index; `null` shows the tab. */
+  let page: number | null = $state(null)
+  /** The width of a page in the grid and the spreads, px. */
+  let size = $state(260)
+  let main: HTMLElement | undefined = $state()
+  let scroll = 0
 
   const report = $derived(buildReport(script))
+  const sheets = $derived(drawSheets(script, mode))
+  const marks = $derived(pageMarks(script, report))
+  const spreads = $derived(spreadsView(script))
   const tabs = Object.keys(strings.chapter.tabs) as Tab[]
   const modes = Object.keys(strings.chapter.modes) as (Mode & StoryboardContent)[]
+
+  // A new script starts from its grid
+  $effect.pre(() => {
+    void script
+    page = null
+  })
+
+  async function openPage(index: number) {
+    scroll = main?.scrollTop ?? 0
+    page = index
+    await tick()
+    main?.scrollTo(0, 0)
+  }
+
+  /** Back to the tab, where it was left. */
+  async function back() {
+    page = null
+    await tick()
+    main?.scrollTo(0, scroll)
+  }
+
+  function choose(t: Tab) {
+    tab = t
+    page = null
+    main?.scrollTo(0, 0)
+  }
 </script>
 
-<header>
-  <div class="title">
-    <h1>{script.chapter.title || strings.chapter.untitled}</h1>
-    <p class="muted">{[script.chapter.author, script.name].filter(Boolean).join(' · ')}</p>
-  </div>
-  <OpenButton
-    label={session.opening !== null ? strings.start.opening : strings.chapter.openAnother}
-  />
-</header>
+<div class="chapter">
+  <header>
+    <div class="title">
+      <h1>{script.chapter.title || strings.chapter.untitled}</h1>
+      <p class="muted">{[script.chapter.author, script.name].filter(Boolean).join(' · ')}</p>
+    </div>
+    <OpenButton
+      label={session.opening !== null ? strings.start.opening : strings.chapter.openAnother}
+    />
+  </header>
 
-<nav>
-  <div class="segmented" role="tablist">
-    {#each tabs as t (t)}
-      <button role="tab" aria-selected={tab === t} class:on={tab === t} onclick={() => (tab = t)}>
-        {strings.chapter.tabs[t]}
-      </button>
-    {/each}
-  </div>
-  {#if tab === 'pages'}
-    <div class="segmented">
-      {#each modes as m (m)}
-        <button aria-pressed={mode === m} class:on={mode === m} onclick={() => (mode = m)}>
-          {strings.chapter.modes[m]}
+  <nav>
+    <div class="segmented" role="tablist">
+      {#each tabs as t (t)}
+        <button
+          role="tab"
+          aria-selected={tab === t && page === null}
+          class:on={tab === t}
+          onclick={() => choose(t)}
+        >
+          {strings.chapter.tabs[t]}
         </button>
       {/each}
     </div>
-  {/if}
-</nav>
+    {#if tab !== 'report' || page !== null}
+      <div class="segmented">
+        {#each modes as m (m)}
+          <button aria-pressed={mode === m} class:on={mode === m} onclick={() => (mode = m)}>
+            {strings.chapter.modes[m]}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    {#if tab !== 'report' && page === null}
+      <label class="size">
+        {strings.chapter.size}
+        <input type="range" min="120" max="520" step="10" bind:value={size} />
+      </label>
+    {/if}
+  </nav>
 
-<main>
-  {#if tab === 'pages'}
-    <PagesView {script} {mode} />
-  {:else}
-    <ReportView {report} />
-  {/if}
-</main>
+  <main bind:this={main} style:--page="{size}px">
+    {#if page !== null}
+      <PageScreen sheet={sheets[page]!} marks={marks[page] ?? []} onback={back} />
+    {:else if tab === 'pages'}
+      <PagesView {sheets} {marks} onopen={openPage} />
+    {:else if tab === 'spreads'}
+      <SpreadsView {sheets} view={spreads} onopen={openPage} />
+    {:else}
+      <ReportView {report} onopen={openPage} />
+    {/if}
+  </main>
+</div>
 
 <style>
+  .chapter {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
   header {
     display: flex;
     align-items: center;
@@ -116,7 +178,18 @@
     color: var(--ink);
   }
 
+  .size {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
   main {
-    padding: 20px 20px 40px;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 20px 40px;
   }
 </style>

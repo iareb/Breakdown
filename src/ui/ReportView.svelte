@@ -1,11 +1,21 @@
 <script lang="ts">
   import { strings } from '../strings.ts'
-  import type { Report } from './report.ts'
+  import type { PageRef, Report } from './report.ts'
 
-  let { report }: { report: Report } = $props()
+  let { report, onopen }: { report: Report; onopen: (index: number) => void } = $props()
 
   const s = strings.report
 </script>
+
+{#snippet link(page: PageRef, text: string)}
+  <button
+    class="page"
+    aria-label={strings.chapter.open(page.label)}
+    onclick={() => onopen(page.index)}
+  >
+    {text}
+  </button>
+{/snippet}
 
 <section class="report">
   <ul class="numbers">
@@ -26,7 +36,7 @@
       <h2>{s.doublesTitle}</h2>
       <ul class="box">
         {#each report.doubles as d (d.page.index)}
-          <li><span class="page">{s.page(d.page.label)}</span> {d.text}</li>
+          <li>{@render link(d.page, s.page(d.page.label))} {d.text}</li>
         {:else}
           <li class="muted">{s.none}</li>
         {/each}
@@ -38,7 +48,11 @@
       <ul class="box">
         {#each report.warnings as w, i (i)}
           <li>
-            <span class="page">{w.page ? s.page(w.page.label) : s.noPage}</span>
+            {#if w.page}
+              {@render link(w.page, s.page(w.page.label))}
+            {:else}
+              <span class="page none">{s.noPage}</span>
+            {/if}
             {w.text}
           </li>
         {:else}
@@ -62,7 +76,7 @@
       <tbody>
         {#each report.hints as h, i (i)}
           <tr>
-            <td class="page">{h.page.label}</td>
+            <td>{@render link(h.page, h.page.label)}</td>
             <td>{h.meaning}</td>
             <td><q>{h.sentence}</q> <span class="muted">{h.where}</span></td>
             <td>
@@ -85,7 +99,7 @@
   <p class="muted note">{s.unrecognizedNote}</p>
   <ul class="box">
     {#each report.unrecognized as u, i (i)}
-      <li><span class="page">{s.page(u.page.label)}</span> <q>{u.sentence}</q></li>
+      <li>{@render link(u.page, s.page(u.page.label))} <q>{u.sentence}</q></li>
     {:else}
       <li class="muted">{s.none}</li>
     {/each}
@@ -186,8 +200,20 @@
   }
 
   .page {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
     color: var(--accent);
     white-space: nowrap;
+  }
+
+  button.page:hover {
+    text-decoration: underline;
+  }
+
+  .page.none {
+    color: var(--muted);
   }
 
   q {

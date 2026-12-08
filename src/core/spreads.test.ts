@@ -4,7 +4,7 @@ import { fixtureScripts } from '../../scripts/fixtures.ts'
 import { readDocx } from './docx.ts'
 import { parseScript } from './parse.ts'
 import type { Page } from './script.ts'
-import { buildSpreads } from './spreads.ts'
+import { buildSpreads, pageTurns } from './spreads.ts'
 
 const [basic, , conflicts] = await Promise.all(
   fixtureScripts().map(async (s) => parseScript(await readDocx(writeDocx(s)))),
@@ -59,5 +59,27 @@ describe('buildSpreads', () => {
       pair(2, null, 4, null),
     ])
     expect(buildSpreads([])).toEqual([])
+  })
+})
+
+describe('pageTurns', () => {
+  it('marks the page read before each turn and the one read after', () => {
+    // Spreads: 1 | 2–3 | 4–5 | 6–7 double | 8–9 | 10 (indexes 0 to 8)
+    const turns = pageTurns(buildSpreads(basic.pages))
+    expect([...turns.before]).toEqual([0, 2, 4, 5, 7])
+    expect([...turns.after]).toEqual([1, 3, 5, 6, 8])
+  })
+
+  it('turns from a left page alone, and into a double page', () => {
+    // 4 alone, then 5–6 on a spread of its own
+    const turns = pageTurns(buildSpreads(conflicts.pages))
+    expect(turns.before.has(3)).toBe(true)
+    expect(turns.after.has(4)).toBe(true)
+    expect(turns.before.has(4)).toBe(true)
+  })
+
+  it('has no turn for a single spread', () => {
+    const page = { number: 1, number2: null, double: false } as Page
+    expect(pageTurns(buildSpreads([page]))).toEqual({ before: new Set(), after: new Set() })
   })
 })
