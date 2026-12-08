@@ -2,7 +2,7 @@
 
 Started on 5 December 2026. This file is the source of the design; an Italian guide kept in step with it lives outside the repo.
 
-> **Status (6 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created and M0 (the skeleton) is done. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
+> **Status (8 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created, M0 (the skeleton), M0.5 (the risk spikes) and M1 (the core, with tests) are done. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
 
 **Glossary:**
 
@@ -275,7 +275,7 @@ The path is always the same: **file → paragraphs with style and emphasis → c
 
 **What it does**
 
-- **Automatic placement**: a panel's balloons are laid out in script order, left to right and top to bottom, sized from the length of their text; captions at the top or bottom, SFX free.
+- **Automatic placement**: a panel's balloons are laid out in script order, left to right and top to bottom, sized from the length of their text; captions at the top or bottom, SFX free. When they don't fit, the text gets smaller, down to 2 mm; past that the balloons leave the panel and the space check says so (the prototype went down to 1.5 mm, smaller than the balloons then set their text, which then overflowed).
 - **Types**: speech, thought, caption, narration, off-panel voice (OFF), SFX (large text that can be tilted).
 - **Editing**: drag and resize a balloon, change its type, move the tail to a point the user picks (without drawing characters), lock its position.
 - **Emphasis**: words in bold in the script stay bold in the balloon.
@@ -283,7 +283,7 @@ The path is always the same: **file → paragraphs with style and emphasis → c
   - *space*: a warning when a panel's balloons fill it too much (text too long for the panel);
   - *reading order*: a warning when balloon positions don't follow the script's order;
   - *overlaps* between balloons and with the panel border.
-- **Fonts**: a comic lettering font with a free license, to pick and check later. Until then the same Helvetica metrics as the PDF, so lines match.
+- **Fonts**: a comic lettering font with a free license, to pick and check later. Until then the same Helvetica metrics as the PDF (Adobe's widths, in the core, not the browser's), so lines match.
 
 **Main risk:** good automatic balloon placement is harder than panel layout, because it depends on a drawing that isn't there. If automatic placement proves of little use, lettering stays manual (positions chosen by the user) and the program only checks space and order. The prototype's placement passes the technical checks on all 217 real balloons; whether it is *useful* is still to be judged.
 

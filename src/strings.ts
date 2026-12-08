@@ -7,4 +7,10 @@ export const strings = {
   appName: 'Breakdown',
   tagline: 'From comic script to page breakdowns.',
   emptyArchive: 'Nothing here yet. Opening scripts comes in a later milestone.',
+  /** Printed in the storyboard PDF. */
+  storyboard: {
+    added: 'added',
+    addedPanel: 'Added panel, no text',
+    footer: (title: string, page: string) => `${title} · p. ${page}`,
+  },
 } as const

@@ -2,7 +2,7 @@
 
 Turns a comic script into page breakdowns you can edit: every page of a chapter laid out on A4 sheets, panel by panel, before the first pencil line.
 
-> **Status:** just started. This repository holds the project skeleton; nothing to use yet. An earlier single-file prototype answered the main design questions, and its core is being ported here with tests. Progress is tracked in the [roadmap](docs/roadmap.md).
+> **Status:** early. The core (reading the script, proposing layouts, editing them, reloading, lettering and the PDF) is written and tested, but there is no interface yet: nothing to use. An earlier single-file prototype answered the main design questions. Progress is tracked in the [roadmap](docs/roadmap.md).
 
 ## Why
 
