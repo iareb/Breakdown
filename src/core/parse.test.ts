@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { writeDocx } from '../../scripts/docx.ts'
 import { fixtureScripts } from '../../scripts/fixtures.ts'
 import { readDocx, type DocxBlock, type DocxRun } from './docx.ts'
+import { describeHint } from './hints.ts'
 import { parseScript } from './parse.ts'
 import type { BalloonType, Chapter, ImportWarning } from './script.ts'
 
@@ -57,8 +58,38 @@ describe('parseScript on the generated scripts', () => {
 
       const warnings = ch.warnings.map((w) => ({ page: pageOf(w), kind: w.kind }))
       expect(warnings.sort(byPage)).toEqual([...e.warnings].sort(byPage))
+
+      // Hints as the expected file lists them: one entry per sentence, with all its meanings
+      const hints: { page: number; panel: number | null; sentence: string; meaning: string[] }[] =
+        []
+      for (const pg of ch.pages) {
+        for (const h of pg.hints) {
+          const panel = h.panel === null ? null : pg.panels[h.panel - 1].number
+          const last = hints[hints.length - 1]
+          if (
+            last &&
+            last.page === pg.number &&
+            last.panel === panel &&
+            last.sentence === h.sentence
+          )
+            last.meaning.push(describeHint(h))
+          else
+            hints.push({ page: pg.number, panel, sentence: h.sentence, meaning: [describeHint(h)] })
+        }
+      }
+      expect(hints).toEqual(e.hints)
     })
   }
+
+  it('lists the notes about a panel that are not about layout', async () => {
+    const hintsScript = fixtureScripts()[3]
+    const ch = parseScript(await readDocx(writeDocx(hintsScript)))
+    expect(ch.pages.map((pg) => pg.unrecognizedNotes)).toEqual([
+      ...Array.from({ length: 8 }, () => []),
+      ['Il primo pannello ricorda la copertina del capitolo.'],
+      ['In questa pagina Mara ricorda la sua infanzia sull’isola.'],
+    ])
+  })
 
   it('keeps descriptions, notes and balloon text', async () => {
     const [basic] = fixtureScripts()
@@ -74,6 +105,9 @@ describe('parseScript on the generated scripts', () => {
       text: 'Dai, dai… accenditi!',
     })
     expect(page1.panels[1].balloons[0].runs.find((r) => r.bold)?.text).toBe('dai')
+    // Notes that are not about layout are listed, layout lines are not
+    expect(page1.unrecognizedNotes).toEqual(page1.notes)
+    expect(ch.pages[3].unrecognizedNotes).toEqual([])
     // A second paragraph of a panel joins its description
     expect(ch.pages[4].panels[0].description).toBe(
       'CAMPO MEDIO. Mara e Teo lavorano al generatore. Teo regge la lanterna.\nSullo sfondo, la porta è rimasta socchiusa.',

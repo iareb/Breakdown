@@ -2,6 +2,7 @@
 // warnings of the import report. Plain data, so it can be saved, compared and tested.
 
 import type { DocxRun } from './docx.ts'
+import type { Hint } from './hints.ts'
 
 export type BalloonType = 'dialogue' | 'thought' | 'caption' | 'narration' | 'sfx'
 
@@ -45,6 +46,10 @@ export type Page = {
   double: boolean
   /** A single page with one panel (`SPLASH PAGE`, as its own line or in a panel). */
   splash: boolean
+  /** Layout hints from the notes and the panel descriptions. */
+  hints: Hint[]
+  /** Note sentences that give no hint: story notes, or layout in words the vocabulary lacks. */
+  unrecognizedNotes: string[]
 }
 
 /** Light warnings, never blocking. `page` is the page number, `null` before the first page. */

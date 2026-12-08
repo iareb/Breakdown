@@ -509,7 +509,7 @@ function hints() {
           'panel 1 about 2/3 of the page',
         ],
         'I pannelli 2 e 3 sono verticali, uno sotto l’altro.': [
-          'panels 2–3 vertical',
+          'panels 2 and 3 vertical',
           'panels 2 and 3 stacked',
         ],
       },

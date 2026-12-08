@@ -4,6 +4,7 @@
 
 import { classify } from './classify.ts'
 import type { DocxBlock } from './docx.ts'
+import { extractHints } from './hints.ts'
 import type { Chapter, ImportWarning, Page, Panel } from './script.ts'
 
 const DOUBLE_LINE = /\bDOPPIA SPLASH PAGE\b/
@@ -61,6 +62,8 @@ export function parseScript(blocks: DocxBlock[]): Chapter {
           orphanBalloons: [],
           double: false,
           splash: false,
+          hints: [],
+          unrecognizedNotes: [],
         }
         chapter.pages.push(page)
         panel = null
@@ -90,6 +93,12 @@ export function parseScript(blocks: DocxBlock[]): Chapter {
   // Checks come after a page's own warnings found while reading, page by page
   for (const p of chapter.pages) {
     warnings.push(...checkPage(p))
+    const { hints, unrecognized } = extractHints(
+      p.notes,
+      p.panels.map((panel) => panel.description),
+    )
+    p.hints = hints
+    p.unrecognizedNotes = unrecognized
   }
   chapter.warnings = sortByPage(warnings, chapter.pages)
   return chapter
