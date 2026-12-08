@@ -29,6 +29,11 @@ export const strings = {
   chapter: {
     openAnother: 'Open another script…',
     untitled: 'Untitled chapter',
+    tabs: { pages: 'Pages', report: 'Report' },
+    /** What the panels show. */
+    modes: { structure: 'Structure', text: 'Text', lettering: 'Lettering' },
+    page: (label: string) => `Page ${label}`,
+    noPanels: 'No panels',
   },
   /** Why a script didn't open. */
   openError: {

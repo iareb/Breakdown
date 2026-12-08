@@ -20,6 +20,8 @@ export type OpenScript = {
   chapter: Chapter
   /** Each page's proposals, in the chapter's order. */
   proposals: PageProposals[]
+  /** The options the proposals were made with: margin, gutter, shot weights. */
+  options: LayoutOptions
 }
 
 /**
@@ -54,7 +56,7 @@ export async function openScript(
     throw e
   }
   if (!chapter.pages.length) throw new OpenError('no-pages')
-  return { name, path, chapter, proposals: proposeChapter(chapter, options, name) }
+  return { name, path, chapter, proposals: proposeChapter(chapter, options, name), options }
 }
 
 export type ChapterCounts = { pages: number; panels: number; balloons: number; warnings: number }

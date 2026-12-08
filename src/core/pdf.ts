@@ -2,34 +2,23 @@
 // polygons and text in the standard Helvetica faces (WinAnsi encoding, nothing embedded). No
 // libraries; the bytes are the whole file.
 
+import {
+  drawSegments,
+  textStart,
+  type Canvas,
+  type Color,
+  type PaintStyle,
+  type Segment,
+  type TextStyle,
+} from './canvas.ts'
 import { winAnsiByte, type Measure } from './metrics.ts'
+
+export type { Color, PaintStyle, TextStyle } from './canvas.ts'
 
 /** PDF points per mm. */
 const MM = 72 / 25.4
 /** Control point distance of a quarter ellipse made of a Bézier curve. */
 const KAPPA = 0.5522847498
-
-/** RGB, each from 0 to 1. */
-export type Color = [number, number, number]
-
-export type PaintStyle = {
-  fill?: Color
-  stroke?: Color
-  /** Line width in mm; 0.3 when not given. */
-  lineWidth?: number
-  /** Dash and gap lengths in mm. */
-  dash?: number[]
-}
-
-export type TextStyle = {
-  /** Size in mm; 3 when not given. */
-  size?: number
-  bold?: boolean
-  italic?: boolean
-  color?: Color
-  /** Where `x` is: the start of the text (the default), its centre or its end. */
-  align?: 'left' | 'center' | 'right'
-}
 
 /** A string as a PDF literal string in WinAnsi bytes, brackets and backslashes escaped. */
 export function pdfString(text: string): string {
@@ -47,7 +36,7 @@ export function pdfString(text: string): string {
 const n = (v: number) => v.toFixed(3)
 
 /** One page being drawn; `measure` must be the metrics of the PDF's fonts. */
-export class PdfPage {
+export class PdfPage implements Canvas {
   readonly width: number
   readonly height: number
   readonly content: string[] = []
@@ -114,28 +103,21 @@ export class PdfPage {
   text(text: string, x: number, y: number, o: TextStyle = {}) {
     const size = o.size ?? 3
     const font = o.bold ? (o.italic ? 'F4' : 'F2') : o.italic ? 'F3' : 'F1'
-    const width = this.measure(text, !!o.bold, size)
-    const start = o.align === 'center' ? x - width / 2 : o.align === 'right' ? x - width : x
+    const { start } = textStart(text, x, o, this.measure)
     const color = (o.color ?? [0, 0, 0]).map(n).join(' ')
     this.content.push(
       `q\n${color} rg\nBT /${font} ${n(size * MM)} Tf ${this.x(start)} ${this.y(y)} Td (${pdfString(text)}) Tj ET\nQ`,
     )
   }
 
-  /** A line made of pieces in different weights, from `x` or centred on it. */
   segments(
-    segments: { text: string; bold: boolean }[],
+    segments: Segment[],
     x: number,
     y: number,
     size: number,
     o: { color?: Color; align?: 'left' | 'center' } = {},
   ) {
-    const width = segments.reduce((a, s) => a + this.measure(s.text, s.bold, size), 0)
-    let at = o.align === 'center' ? x - width / 2 : x
-    for (const s of segments) {
-      this.text(s.text, at, y, { size, bold: s.bold, color: o.color })
-      at += this.measure(s.text, s.bold, size)
-    }
+    drawSegments(this, this.measure, segments, x, y, size, o)
   }
 }
 

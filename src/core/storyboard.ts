@@ -15,7 +15,8 @@ import {
   type Token,
 } from './lettering.ts'
 import { helvetica, type Measure } from './metrics.ts'
-import { buildPdf, PdfPage, type Color } from './pdf.ts'
+import { Recorder, type Canvas, type Color, type Shape } from './canvas.ts'
+import { buildPdf, PdfPage } from './pdf.ts'
 import type { Page } from './script.ts'
 import { leafBoxes, PAGE_SIZE, type LayoutTree } from './tree.ts'
 
@@ -101,9 +102,9 @@ export const sheetSize = (page: Page) => ({
   h: PAGE_SIZE.h,
 })
 
-/** Draws one page of the storyboard on a sheet of its size. */
+/** Draws one page of the storyboard on a sheet of its size: a PDF page, or the screen's recorder. */
 export function drawPage(
-  pdf: PdfPage,
+  pdf: Canvas,
   { page, tree, margin, gutter, letters }: StoryboardPage,
   content: StoryboardContent,
   labels: StoryboardLabels,
@@ -196,7 +197,7 @@ export function drawPage(
 }
 
 /** A balloon of a panel whose top-left corner is `ox`, `oy`. */
-function drawBalloon(pdf: PdfPage, b: LetteredBalloon, ox: number, oy: number) {
+function drawBalloon(pdf: Canvas, b: LetteredBalloon, ox: number, oy: number) {
   const { box } = b
   const x = ox + box.x
   const y = oy + box.y
@@ -238,6 +239,18 @@ function drawBalloon(pdf: PdfPage, b: LetteredBalloon, ox: number, oy: number) {
     pdf.segments(line, cx, ly + b.size * 0.92, b.size, { align: 'center' })
     ly += lh
   }
+}
+
+/** A page as shapes for the screen: what its PDF page prints, without the footer. */
+export function pageShapes(
+  page: StoryboardPage,
+  content: StoryboardContent,
+  labels: StoryboardLabels,
+  measure: Measure = helvetica,
+): Shape[] {
+  const recorder = new Recorder(measure)
+  drawPage(recorder, page, content, labels, null, measure)
+  return recorder.shapes
 }
 
 /** The storyboard of a chapter's pages as a PDF file. */
