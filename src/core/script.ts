@@ -21,11 +21,26 @@ export type Balloon = {
   text: string
 }
 
+/** The shot named in a panel's description, which can weigh on its size. */
+export type Shot =
+  | 'CAMPO LUNGHISSIMO'
+  | 'CAMPO LUNGO'
+  | 'TOTALE'
+  | 'CAMPO MEDIO'
+  | 'PRIMO PIANO'
+  | 'PRIMISSIMO PIANO'
+  | 'PARTICOLARE'
+  | "DALL'ALTO"
+  | 'DAL BASSO'
+  | 'CONTROCAMPO'
+  | 'TRANSIZIONE'
+
 export type Panel = {
   /** The number written in the script, which may skip or repeat. */
   number: number
   /** The description, its paragraphs joined by `\n`; `''` for a placeholder panel. */
   description: string
+  shot: Shot | null
   balloons: Balloon[]
 }
 

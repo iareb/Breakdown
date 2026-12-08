@@ -4,7 +4,7 @@
 // the format, so another one could be added beside it without touching the parser.
 
 import type { DocxBlock, DocxRun } from './docx.ts'
-import type { Balloon, BalloonType } from './script.ts'
+import type { Balloon, BalloonType, Shot } from './script.ts'
 
 export type Heading = { number: number; number2: number | null; declaredPanels: number | null }
 
@@ -75,6 +75,20 @@ const LAYOUT_NOTE = [
   new RegExp(`^(?:il|i|lo|la|le|gli)\\s+(?:primi|ultimi|${ORDINALS.join('|')})\\b.*pannell`, 'i'),
   /^(?:\w+\s+)?pannelli\s+(?:orizzontali|verticali)/i,
 ]
+
+// The shots, longest first so PRIMISSIMO PIANO isn't read as PRIMO PIANO
+const SHOT =
+  /\b(PRIMISSIMO PIANO|PRIMO PIANO|CAMPO LUNGHISSIMO|CAMPO LUNGO|CAMPO MEDIO|TOTALE|PARTICOLARE|DALL['’]ALTO|DAL BASSO|CONTROCAMPO)\b/
+
+/**
+ * The shot of a panel: the first shot name in capitals in its description, or a description
+ * starting with "Transizione". `null` when there is none.
+ */
+export function detectShot(description: string): Shot | null {
+  const m = SHOT.exec(description)
+  if (m) return m[1].replace('’', "'") as Shot
+  return /^\s*Transizione\b/.test(description) ? 'TRANSIZIONE' : null
+}
 
 /** A page heading's numbers, or `null` when the text isn't one. */
 export function parseHeading(text: string): Heading | null {

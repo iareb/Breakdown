@@ -156,6 +156,7 @@ describe('parseScript on unusual scripts', () => {
       {
         number: 1,
         description: 'Il molo.\nSullo sfondo, una barca.',
+        shot: null,
         balloons: [expect.objectContaining({ speaker: 'MARA', text: 'Ciao.' })],
       },
     ])

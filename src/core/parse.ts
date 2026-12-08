@@ -2,7 +2,7 @@
 // panels and balloons, then the checks of the import report. The structure in the file right now
 // is what counts: empty paragraphs are skipped, and a page without a declared count is normal.
 
-import { classify } from './classify.ts'
+import { classify, detectShot } from './classify.ts'
 import type { DocxBlock } from './docx.ts'
 import { extractHints } from './hints.ts'
 import type { Chapter, ImportWarning, Page, Panel } from './script.ts'
@@ -70,7 +70,7 @@ export function parseScript(blocks: DocxBlock[]): Chapter {
         break
       case 'panel':
         if (!page) break
-        panel = { number: line.number, description: line.description, balloons: [] }
+        panel = { number: line.number, description: line.description, shot: null, balloons: [] }
         page.panels.push(panel)
         break
       case 'balloon':
@@ -93,6 +93,7 @@ export function parseScript(blocks: DocxBlock[]): Chapter {
   // Checks come after a page's own warnings found while reading, page by page
   for (const p of chapter.pages) {
     warnings.push(...checkPage(p))
+    for (const panel of p.panels) panel.shot = detectShot(panel.description)
     const { hints, unrecognized } = extractHints(
       p.notes,
       p.panels.map((panel) => panel.description),
