@@ -4,15 +4,19 @@
 import { OpenError, openScript, type OpenErrorCode, type OpenScript } from '../core/load.ts'
 import type { Chosen } from './files.ts'
 
-export type Session = {
-  script: OpenScript | null
+class Session {
+  /**
+   * Kept raw, without Svelte's deep proxies: a chapter is never changed in place, only replaced,
+   * and the core compares its objects by identity (a hint and its result in a proposal).
+   */
+  script: OpenScript | null = $state.raw(null)
   /** The name of the file being opened, to say so while it is read. */
-  opening: string | null
+  opening: string | null = $state(null)
   /** The last file that didn't open, and why. The open script, if any, stays. */
-  error: { name: string; code: OpenErrorCode } | null
+  error: { name: string; code: OpenErrorCode } | null = $state(null)
 }
 
-export const session: Session = $state({ script: null, opening: null, error: null })
+export const session = new Session()
 
 /** Opens the script the user chooses; nothing changes when they cancel. */
 export async function open(choose: () => Promise<Chosen | null>) {

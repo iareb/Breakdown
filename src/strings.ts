@@ -1,7 +1,14 @@
+import type { HintWords } from './core/hints.ts'
 import type { OpenErrorCode } from './core/load.ts'
+import type { BalloonType, ImportWarning, WarningKind } from './core/script.ts'
 
 /** `1 page`, `3 pages`. */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Each warning in words, from its details. */
+type WarningTexts = {
+  [K in WarningKind]: (warning: Extract<ImportWarning, { kind: K }>) => string
+}
 
 /**
  * Every sentence the interface shows, in one place. Components import from here and never
@@ -22,10 +29,6 @@ export const strings = {
   chapter: {
     openAnother: 'Open another script…',
     untitled: 'Untitled chapter',
-    pages: (n: number) => count(n, 'page', 'pages'),
-    panels: (n: number) => count(n, 'panel', 'panels'),
-    balloons: (n: number) => count(n, 'balloon', 'balloons'),
-    warnings: (n: number) => (n ? count(n, 'warning', 'warnings') : 'no warnings'),
   },
   /** Why a script didn't open. */
   openError: {
@@ -42,6 +45,89 @@ export const strings = {
     'no-pages':
       'No pages found in it. Breakdown reads scripts whose pages start with a heading such as “PAGINA 1”.',
   } satisfies Record<OpenErrorCode, string> & { title: (name: string) => string },
+  /** What a layout hint says; the tests use the same words. */
+  hint: {
+    who: (list, several) => `${several ? 'panels' : 'panel'} ${list}`,
+    and: 'and',
+    half: 'half',
+    kinds: {
+      largest: (who) => `${who} largest`,
+      small: (who) => `${who} small`,
+      fraction: (who, fraction) => `${who} about ${fraction} of the page`,
+      horizontal: (who) => `${who} horizontal`,
+      vertical: (who) => `${who} vertical`,
+      stacked: (who) => `${who} stacked`,
+      row: (who) => `${who} in a row`,
+      growing: (who) => `${who} growing in size`,
+    },
+  } satisfies HintWords,
+  /** The import report. */
+  report: {
+    title: 'Import report',
+    numbers: {
+      pages: (n: number) => (n === 1 ? 'page' : 'pages'),
+      panels: (n: number) => (n === 1 ? 'panel' : 'panels'),
+      balloons: (n: number) => (n === 1 ? 'balloon' : 'balloons'),
+      hintsFollowed: 'layout hints followed by the proposals',
+      undeclared: 'pages without a declared panel count',
+      warnings: (n: number) => (n === 1 ? 'warning' : 'warnings'),
+    },
+    readTitle: 'What was read',
+    balloonTypes: {
+      dialogue: (n: number) => count(n, 'dialogue', 'dialogues'),
+      thought: (n: number) => count(n, 'thought', 'thoughts'),
+      caption: (n: number) => count(n, 'caption', 'captions'),
+      narration: (n: number) => count(n, 'narration', 'narrations'),
+      sfx: (n: number) => `${n} SFX`,
+    } satisfies Record<BalloonType, (n: number) => string>,
+    noBalloons: 'No balloons',
+    emptyParagraphs: (n: number) => `${count(n, 'empty paragraph', 'empty paragraphs')} ignored`,
+    orphanBalloons: (n: number) =>
+      `${count(n, 'balloon', 'balloons')} before the first panel of a page, kept outside the panels`,
+    unlabeledBalloons: (n: number) =>
+      `${count(n, 'dialogue paragraph', 'dialogue paragraphs')} without “NAME:”, kept as balloons without a speaker`,
+    undeclaredNote:
+      'A page without a declared count is normal in a script being written: the panels found are what counts.',
+    doublesTitle: 'Double pages and splashes',
+    double: 'Double page, a printed spread',
+    doubleOwnSpread: 'Double page, on a spread of its own',
+    splash: 'Splash page',
+    none: 'None',
+    warningsTitle: 'Warnings',
+    hintsTitle: 'Layout hints read',
+    hintColumns: { page: 'Page', meaning: 'Hint', sentence: 'As written', followed: 'Proposal' },
+    followed: { yes: 'followed', partly: 'partly', no: 'not followed', unused: 'not used' },
+    hintUnusedNote: 'Not used: a hint about several panels names only one.',
+    inPanel: (panel: number) => `in panel ${panel}`,
+    inNotes: 'in the page notes',
+    unrecognizedTitle: 'Note sentences without a layout hint',
+    unrecognizedNote:
+      'Story notes, or layout in words Breakdown doesn’t know yet. They stay visible on their page.',
+    page: (label: string) => `p. ${label}`,
+    noPage: 'before the first page',
+  },
+  /** Each warning of the import report. */
+  warning: {
+    'count-mismatch': (w) => `The heading says ${w.declared} panels; the page has ${w.found}.`,
+    'numbering-gap': (w) =>
+      `The panels are numbered ${w.numbers.join(', ')}, not 1 to ${w.numbers.length}.`,
+    'no-panels': () => 'No panels: there is nothing to lay out.',
+    'orphan-balloon': (w) =>
+      `A balloon before the first panel (“${w.text}”): kept, outside the panels.`,
+    'double-heading-without-line': () =>
+      'The heading names two pages, but no line says DOPPIA SPLASH PAGE: taken as a double page.',
+    'double-line-without-heading': () =>
+      'A line says DOPPIA SPLASH PAGE, but the heading names one page: taken as a double page.',
+    'not-a-print-spread': () =>
+      'Not an even page and the next one, so it can’t be a printed spread: it gets a spread of its own.',
+    'splash-with-several-panels': (w) =>
+      `Marked as a splash or double page, but it has ${w.panels} panels.`,
+    'unrecognized-heading': (w) =>
+      `A paragraph in the heading style that is not a page heading (“${w.text}”): not used.`,
+    'text-before-first-page': (w) =>
+      `Text between the title and the first page (“${w.text}”): not used.`,
+    table: () => 'A table: tables are not part of the script format, so it was not read.',
+  } satisfies WarningTexts,
   /** Printed in the storyboard PDF. */
   storyboard: {
     added: 'added',

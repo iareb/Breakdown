@@ -250,23 +250,36 @@ function read(
 
 // ---- Description ----
 
+/**
+ * The words a hint is described with, from the interface's strings: the core holds no sentence
+ * of the interface, so another language only needs other words.
+ */
+export type HintWords = {
+  /** `panel 1`, `panels 2 and 3`, `panels 1–4`: the panel list is already joined. */
+  who: (list: string, several: boolean) => string
+  and: string
+  half: string
+  /** What a hint says about `who`; `fraction` is `half`, `2/3` or `40%`. */
+  kinds: Record<HintKind, (who: string, fraction: string) => string>
+}
+
 /** Panel positions as words: `1`, `2 and 3`, `1–4`, `1, 2 and 5`. */
-function listPanels(panels: number[]): string {
+function listPanels(panels: number[], and: string): string {
   const groups: string[] = []
   for (let i = 0; i < panels.length;) {
     let j = i
-    while (j + 1 < panels.length && panels[j + 1] === panels[j] + 1) j++
+    while (j + 1 < panels.length && panels[j + 1] === panels[j]! + 1) j++
     if (j - i >= 2) groups.push(`${panels[i]}–${panels[j]}`)
     else for (let k = i; k <= j; k++) groups.push(String(panels[k]))
     i = j + 1
   }
   return groups.length === 1
-    ? groups[0]
-    : `${groups.slice(0, -1).join(', ')} and ${groups[groups.length - 1]}`
+    ? groups[0]!
+    : `${groups.slice(0, -1).join(', ')} ${and} ${groups[groups.length - 1]}`
 }
 
-function describeFraction(value: number): string {
-  if (Math.abs(value - 0.5) < 1e-9) return 'half'
+function describeFraction(value: number, half: string): string {
+  if (Math.abs(value - 0.5) < 1e-9) return half
   for (let d = 2; d <= 6; d++) {
     const n = Math.round(value * d)
     if (n > 0 && Math.abs(n / d - value) < 1e-9) return `${n}/${d}`
@@ -274,18 +287,9 @@ function describeFraction(value: number): string {
   return `${Math.round(value * 100)}%`
 }
 
-/** A hint's meaning in plain English, as the tests and the import report state it. */
-export function describeHint(hint: Hint): string {
-  const several = hint.panels.length > 1 || /–/.test(listPanels(hint.panels))
-  const who = `${several ? 'panels' : 'panel'} ${listPanels(hint.panels)}`
-  switch (hint.kind) {
-    case 'fraction':
-      return `${who} about ${describeFraction(hint.value ?? 0)} of the page`
-    case 'row':
-      return `${who} in a row`
-    case 'growing':
-      return `${who} growing in size`
-    default:
-      return `${who} ${hint.kind}`
-  }
+/** A hint's meaning in words, as the import report and the tests state it. */
+export function describeHint(hint: Hint, words: HintWords): string {
+  const list = listPanels(hint.panels, words.and)
+  const who = words.who(list, hint.panels.length > 1)
+  return words.kinds[hint.kind](who, describeFraction(hint.value ?? 0, words.half))
 }

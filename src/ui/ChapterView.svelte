@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { chapterCounts, type OpenScript } from '../core/load.ts'
+  import type { OpenScript } from '../core/load.ts'
   import { strings } from '../strings.ts'
   import OpenButton from './OpenButton.svelte'
+  import { buildReport } from './report.ts'
+  import ReportView from './ReportView.svelte'
   import { session } from './session.svelte.ts'
 
   let { script }: { script: OpenScript } = $props()
 
-  const counts = $derived(chapterCounts(script.chapter))
+  const report = $derived(buildReport(script))
 </script>
 
 <header>
@@ -20,12 +22,7 @@
 </header>
 
 <main>
-  <ul class="counts">
-    <li>{strings.chapter.pages(counts.pages)}</li>
-    <li>{strings.chapter.panels(counts.panels)}</li>
-    <li>{strings.chapter.balloons(counts.balloons)}</li>
-    <li class:warn={counts.warnings > 0}>{strings.chapter.warnings(counts.warnings)}</li>
-  </ul>
+  <ReportView {report} />
 </main>
 
 <style>
@@ -57,28 +54,6 @@
   }
 
   main {
-    padding: 20px;
-  }
-
-  .counts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .counts li {
-    padding: 4px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--card);
-    font-size: 13px;
-  }
-
-  .counts .warn {
-    border-color: var(--accent);
-    color: var(--accent);
+    padding: 20px 20px 40px;
   }
 </style>

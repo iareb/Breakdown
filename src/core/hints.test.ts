@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { describeHint, extractHints, sentences } from './hints.ts'
+import { strings } from '../strings.ts'
 
 /** The meanings of a page note on a page with `count` panels. */
 const note = (text: string, count = 4) =>
   extractHints(
     [text],
     Array.from({ length: count }, () => ''),
-  ).hints.map(describeHint)
+  ).hints.map((h) => describeHint(h, strings.hint))
 
 describe('sentences', () => {
   it('splits after full stops, question and exclamation marks, and at semicolons', () => {
@@ -96,7 +97,7 @@ describe('extractHints in panel descriptions', () => {
         'Il pannello più grande della pagina. Il pannello numero 4.',
       ],
     )
-    expect(hints.map((h) => [h.panel, describeHint(h)])).toEqual([
+    expect(hints.map((h) => [h.panel, describeHint(h, strings.hint)])).toEqual([
       [2, 'panel 2 vertical'],
       [2, 'panel 2 about 1/3 of the page'],
       [3, 'panel 3 small'],

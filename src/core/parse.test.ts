@@ -8,6 +8,7 @@ import { readDocx, type DocxBlock, type DocxRun } from './docx.ts'
 import { describeHint } from './hints.ts'
 import { parseScript } from './parse.ts'
 import type { BalloonType, Chapter, ImportWarning } from './script.ts'
+import { strings } from '../strings.ts'
 
 const allBalloons = (ch: Chapter) =>
   ch.pages.flatMap((p) => [...p.orphanBalloons, ...p.panels.flatMap((pn) => pn.balloons)])
@@ -72,9 +73,14 @@ describe('parseScript on the generated scripts', () => {
             last.panel === panel &&
             last.sentence === h.sentence
           )
-            last.meaning.push(describeHint(h))
+            last.meaning.push(describeHint(h, strings.hint))
           else
-            hints.push({ page: pg.number, panel, sentence: h.sentence, meaning: [describeHint(h)] })
+            hints.push({
+              page: pg.number,
+              panel,
+              sentence: h.sentence,
+              meaning: [describeHint(h, strings.hint)],
+            })
         }
       }
       expect(hints).toEqual(e.hints)
