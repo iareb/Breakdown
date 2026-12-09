@@ -49,6 +49,21 @@ const hint = (kind: Hint['kind'], panels: number[], value: number | null = null)
 })
 
 describe('proposeLayouts on the generated scripts', () => {
+  it('never gives two proposals that look the same', () => {
+    for (const chapter of chapters) {
+      for (const { proposals, inner } of proposeChapter(chapter)) {
+        const looks = proposals.map((p) =>
+          leafBoxes(p.tree, inner, DEFAULT_LAYOUT_OPTIONS.gutter)
+            .map(({ rect: r }) => [r.x, r.y, r.w, r.h].map((v) => v.toFixed(2)).join(' '))
+            .join(', '),
+        )
+        expect(new Set(looks).size).toBe(looks.length)
+      }
+    }
+    // Two panels: one above the other, or side by side
+    expect(proposeLayouts(page([panel(), panel()])).proposals).toHaveLength(2)
+  })
+
   it('gives at most 24 valid proposals per page, best first, inside the margins', () => {
     for (const chapter of chapters) {
       proposeChapter(chapter).forEach((result, i) => {
@@ -141,7 +156,8 @@ describe('proposeLayouts', () => {
   })
 
   it('discourages the structure of the page before', () => {
-    const p = page([panel(), panel(), panel()])
+    // Five panels: the first proposal's arrangement has one structure only
+    const p = page([panel(), panel(), panel(), panel(), panel()])
     const first = proposeLayouts(p, DEFAULT_LAYOUT_OPTIONS, { seed: 's', previousSignature: null })
     const signature = first.proposals[0].signature
     const next = proposeLayouts(p, DEFAULT_LAYOUT_OPTIONS, {

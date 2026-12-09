@@ -25,33 +25,37 @@ export type Sheet = {
   last: Rect | null
 }
 
+/** A page drawn with one of its proposals (the first when missing). */
+export function drawSheet(
+  script: OpenScript,
+  index: number,
+  content: StoryboardContent,
+  selected = 0,
+): Sheet {
+  const { margin, gutter } = script.options
+  const page = script.chapter.pages[index]!
+  const proposal = script.proposals[index]?.proposals[selected]
+  const { w, h } = sheetSize(page)
+  const sheet = { index, label: pageLabel(page), w, h, double: page.double }
+  if (!proposal) return { ...sheet, panels: 0, shapes: null, first: null, last: null }
+  const { tree } = proposal
+  const inner = { x: margin, y: margin, w: w - 2 * margin, h: h - 2 * margin }
+  const boxes = leafBoxes(tree, inner, gutter)
+  return {
+    ...sheet,
+    panels: page.panels.length,
+    shapes: pageShapes({ page, tree, margin, gutter, letters: {} }, content, strings.storyboard),
+    first: boxes[0]!.rect,
+    last: boxes[boxes.length - 1]!.rect,
+  }
+}
+
 /** Every page drawn with its proposal shown (`selected`, the first when missing). */
-export function drawSheets(
+export const drawSheets = (
   script: OpenScript,
   content: StoryboardContent,
   selected: number[] = [],
-): Sheet[] {
-  const { margin, gutter } = script.options
-  return script.chapter.pages.map((page, index) => {
-    const proposal = script.proposals[index]?.proposals[selected[index] ?? 0]
-    const { w, h } = sheetSize(page)
-    const sheet = { index, label: pageLabel(page), w, h, double: page.double }
-    if (!proposal) return { ...sheet, panels: 0, shapes: null, first: null, last: null }
-    const { tree } = proposal
-    const boxes = leafBoxes(
-      tree,
-      { x: margin, y: margin, w: w - 2 * margin, h: h - 2 * margin },
-      gutter,
-    )
-    return {
-      ...sheet,
-      panels: page.panels.length,
-      shapes: pageShapes({ page, tree, margin, gutter, letters: {} }, content, strings.storyboard),
-      first: boxes[0]!.rect,
-      last: boxes[boxes.length - 1]!.rect,
-    }
-  })
-}
+): Sheet[] => script.chapter.pages.map((_, i) => drawSheet(script, i, content, selected[i]))
 
 export type Mark = { text: string; title: string; tone: 'plain' | 'info' | 'warn' }
 

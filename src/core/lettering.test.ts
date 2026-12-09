@@ -193,7 +193,7 @@ describe('letterPage', () => {
       })
     }
     expect(balloons).toBe(33)
-    expect(layouts).toBe(395)
+    expect(layouts).toBe(317)
   })
 
   it('never makes a balloon its text overflows, nor two that overlap, on 4,000 random panels', () => {

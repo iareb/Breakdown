@@ -10,6 +10,8 @@ class Session {
    * and the core compares its objects by identity (a hint and its result in a proposal).
    */
   script: OpenScript | null = $state.raw(null)
+  /** The proposal shown on each page, by index; a page missing here shows its first. */
+  selected: number[] = $state.raw([])
   /** The name of the file being opened, to say so while it is read. */
   opening: string | null = $state(null)
   /** The last file that didn't open, and why. The open script, if any, stays. */
@@ -25,7 +27,9 @@ export async function open(choose: () => Promise<Chosen | null>) {
   session.opening = chosen.name
   try {
     const file = await chosen.read()
-    session.script = await openScript(file.bytes, file.name, file.path)
+    const script = await openScript(file.bytes, file.name, file.path)
+    session.script = script
+    session.selected = script.chapter.pages.map(() => 0)
     session.error = null
   } catch (e) {
     if (!(e instanceof OpenError)) throw e
@@ -33,4 +37,11 @@ export async function open(choose: () => Promise<Chosen | null>) {
   } finally {
     session.opening = null
   }
+}
+
+/** Shows the proposal `by` places along on a page; after the last comes the first again. */
+export function stepProposal(page: number, by: number) {
+  const count = session.script?.proposals[page]?.proposals.length ?? 0
+  if (count === 0) return
+  session.selected = session.selected.map((n, i) => (i === page ? (n + by + count) % count : n))
 }

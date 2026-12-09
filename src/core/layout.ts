@@ -160,6 +160,12 @@ function buildTree(s: Structure, w: number[]): LayoutTree {
   )
 }
 
+/** How a tree places its panels, whatever their sizes: `(1/(2|3))`. */
+const arrangement = (tree: LayoutTree): string =>
+  tree.kind === 'leaf'
+    ? tree.ids.join('+')
+    : `(${tree.children.map(arrangement).join(tree.dir === 'rows' ? '/' : '|')})`
+
 // ---- Scoring ----
 
 /** A hint's satisfaction in a layout, given each panel's rectangle by position. */
@@ -394,7 +400,14 @@ export function proposeLayouts(
     all.push(score(s, w, frame.inner, options.gutter, hints, context.previousSignature, key))
   }
   all.sort((a, b) => a.score - b.score)
-  return { ...frame, proposals: all.slice(0, KEPT), shots }
+  // Two structures can be one arrangement (a single row of two cells is two columns): the better
+  // one stays, so every other proposal looks different
+  const seen = new Set<string>()
+  const distinct = all.filter(({ tree }) => {
+    const key = arrangement(tree)
+    return !seen.has(key) && seen.add(key)
+  })
+  return { ...frame, proposals: distinct.slice(0, KEPT), shots }
 }
 
 /** The proposals for every page, each page's first proposal discouraging the same on the next. */

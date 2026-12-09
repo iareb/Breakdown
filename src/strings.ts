@@ -37,7 +37,37 @@ export const strings = {
     panels: (n: number) => (n === 1 ? '1 panel' : `${n} panels`),
     noPanels: 'No panels',
     open: (label: string) => `Open page ${label}`,
+  },
+  /** One page, open on its own. */
+  pageView: {
     back: '← Back',
+    previous: 'Previous page',
+    next: 'Next page',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    zoom: (zoom: number) => `${Math.round(zoom * 100)}%`,
+    fit: 'Fit',
+    proposal: (n: number, of: number) => `Proposal ${n} of ${of}`,
+    previousProposal: 'Previous proposal',
+    another: 'Another proposal ▶',
+    why: 'Why this layout',
+    noReasons: 'The script says nothing about the size or place of the panels.',
+    larger: (panel: number) => `panel ${panel} a bit larger`,
+    smaller: (panel: number) => `panel ${panel} a bit smaller`,
+    shot: (shot: string, weight: number) =>
+      `${shot}, weight ${weight > 0 ? '+' : '−'}${Math.abs(weight)}: a light preference`,
+    warnings: 'Warnings',
+    notes: 'Page notes',
+    /** Whether a note's sentences were read as layout hints. */
+    noteRead: { yes: 'read as layout', partly: 'partly read as layout', no: 'not a layout hint' },
+    script: 'Script',
+    panel: (n: number) => `Panel ${n}`,
+    writtenAs: (n: number) => `numbered ${n} in the script`,
+    noDescription: 'No description',
+    outside: 'Before the first panel',
+    noSpeaker: 'No speaker',
+    thought: 'thought',
+    off: 'off',
   },
   /** The marks on a page of the grid. */
   marks: {

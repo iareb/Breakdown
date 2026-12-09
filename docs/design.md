@@ -243,7 +243,7 @@ Starting table, **to be tuned** on the real pages (the sign gives the direction,
 
 If the script says nothing and no shot has a weight, the proposal is neutral. More preferences are added only if the author asks, after real use.
 
-Each candidate gets a score against these criteria (explicit constraints weigh far more than preferences) and the best is proposed; "another proposal" moves to the next. The program must say, in one line, why it chose that arrangement ("panel 1 largest: asked by the script; panel 3 a bit larger: CAMPO LUNGO"). The procedure is deterministic: same data, same proposal.
+Each candidate gets a score against these criteria (explicit constraints weigh far more than preferences) and the best is proposed; "another proposal" moves to the next, always a different arrangement. The program must say, in one line, why it chose that arrangement ("panel 1 largest: asked by the script; panel 3 a bit larger: CAMPO LUNGO"). The procedure is deterministic: same data, same proposal.
 
 **Locked pages.** As soon as the user edits a page, that layout is theirs: "another proposal" and reloading the script don't touch it without asking.
 
