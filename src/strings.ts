@@ -39,6 +39,42 @@ export const strings = {
     open: (label: string) => `Open page ${label}`,
   },
   /** One page, open on its own. */
+  /** How a layout differs from the script. */
+  differences: {
+    added: (n: number) => (n === 1 ? '1 added panel' : `${n} added panels`),
+    merged: (panels: number[]) => `panels ${panels.join(' + ')} in one frame`,
+    order: (panels: number[]) => `read in the order ${panels.join(', ')}`,
+  },
+  /** The tools for the selected panel. */
+  tools: {
+    title: 'Selected panel',
+    hint: 'Click a panel to select it, drag a border to move it (with Alt, without snapping).',
+    selection: (panels: number[], w: number, h: number) =>
+      `${!panels.length ? 'Added panel' : `${panels.length > 1 ? 'Panels' : 'Panel'} ${panels.join(' + ')}`} · ${w >= h ? 'horizontal' : 'vertical'} · ${Math.round(w)} × ${Math.round(h)} mm`,
+    select: 'Select a panel first',
+    splitCols: 'Split ↔',
+    splitColsTitle: 'In two, side by side: the second is an added panel, without text',
+    splitRows: 'Split ↕',
+    splitRowsTitle: 'In two, one above the other: the second is an added panel, without text',
+    separateCols: 'Separate ↔',
+    separateRows: 'Separate ↕',
+    separateTitle: 'The merged panels back in two frames',
+    tooSmall: 'A panel would be smaller than 14 mm',
+    remove: 'Delete',
+    removeTitle: 'Delete this added panel (Del)',
+    removeScript: 'Only added panels can be deleted: merge a script panel with another',
+    merge: (towards: 'left' | 'right' | 'up' | 'down', panels: number[]) =>
+      `Merge ${{ left: '←', right: '→', up: '↑', down: '↓' }[towards]} ${panels.join(' + ') || 'added'}`,
+    mergeTitle: (panels: number[]) =>
+      panels.length
+        ? `One frame, also with ${panels.length > 1 ? 'panels' : 'panel'} ${panels.join(' + ')}`
+        : 'Takes the space of the added panel',
+    mergeNone: {
+      cols: { before: 'Merge ←', after: 'Merge →' },
+      rows: { before: 'Merge ↑', after: 'Merge ↓' },
+    },
+    noNeighbour: 'No panel of its group on this side',
+  },
   pageView: {
     back: '← Back',
     previous: 'Previous page',
@@ -54,12 +90,10 @@ export const strings = {
     undoTitle: 'Undo (Ctrl+Z)',
     redo: 'Redo',
     redoTitle: 'Redo (Ctrl+Y)',
-    editHint:
-      'Click a panel to select it. Drag a border to move it: it stops at halves, thirds and quarters, or anywhere with Alt.',
-    selection: (panels: number[], w: number, h: number) =>
-      `${panels.length > 1 ? 'Panels' : 'Panel'} ${panels.join(' + ')} · ${w >= h ? 'horizontal' : 'vertical'} · ${Math.round(w)} × ${Math.round(h)} mm`,
     edited: 'Edited by you',
     reset: (n: number) => `Back to proposal ${n}`,
+    asScript: 'Same panels as the script, in its order',
+    differs: (list: string[]) => `Differs from the script: ${list.join('; ')}`,
     why: 'Why this layout',
     whyEdited: 'The script’s hints, in your layout',
     noReasons: 'The script says nothing about the size or place of the panels.',
@@ -83,6 +117,7 @@ export const strings = {
   /** The marks on a page of the grid. */
   marks: {
     edited: 'edited',
+    differs: '≠ script',
     editedTitle: 'This page has a layout of yours: proposals and settings don’t recompute it',
     double: 'double',
     splash: 'splash',

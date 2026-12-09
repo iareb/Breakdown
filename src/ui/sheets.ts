@@ -10,6 +10,7 @@ import { pageLabel, pageShapes, sheetSize, type StoryboardContent } from '../cor
 import { leafBoxes, type Rect } from '../core/tree.ts'
 import { shownLayout } from '../core/work.ts'
 import { strings } from '../strings.ts'
+import { differences } from './details.ts'
 import type { Report } from './report.ts'
 
 export type Sheet = {
@@ -68,6 +69,8 @@ export function pageMarks(script: OpenScript, report: Report, work: PageWork[] =
     const warnings = report.warnings.filter((w) => w.page?.index === i)
     const marks: Mark[] = []
     if (work[i]?.layout) marks.push({ text: m.edited, title: m.editedTitle, tone: 'good' })
+    const differs = differences(work[i]?.layout)
+    if (differs.length) marks.push({ text: m.differs, title: differs.join('\n'), tone: 'plain' })
     if (page.double) marks.push({ text: m.double, title: '', tone: 'info' })
     if (page.splash) marks.push({ text: m.splash, title: '', tone: 'info' })
     if (hints.length)

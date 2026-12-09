@@ -13,9 +13,11 @@
   import EditLayer from './EditLayer.svelte'
   import { inField } from './keys.ts'
   import PageDetails from './PageDetails.svelte'
+  import PanelTools from './PanelTools.svelte'
   import type { Report } from './report.ts'
   import { changePage, session, stepProposal } from './session.svelte.ts'
   import { drawSheet, type Mark } from './sheets.ts'
+  import { NO_TOOLS, panelTools, type Edit } from './tools.ts'
   import ZoomPage, { type Grab } from './ZoomPage.svelte'
 
   let {
@@ -58,12 +60,39 @@
   const edges = $derived(layout && tree ? borders(tree, layout.inner, layout.gutter) : [])
 
   /** The selected panel, by its place in an arrangement: in another one it would be another panel. */
-  let chosen = $state.raw<{ index: number; arrangement: string; leaf: number } | null>(null)
+  type Chosen = {
+    index: number
+    arrangement: string
+    leaf: number
+    /** What was selected before the operation that gave this arrangement: undoing goes back to it. */
+    from?: Chosen | null
+  }
+  let chosen = $state.raw<Chosen | null>(null)
   const selected = $derived(
     chosen && tree && chosen.index === index && chosen.arrangement === arrangement(tree)
       ? (boxes[chosen.leaf] ?? null)
       : null,
   )
+
+  // Not while dragging: the tools wait for the end like the rest of the side column
+  const tools = $derived(
+    layout && selected && chosen
+      ? panelTools(layout.tree, chosen.leaf, layout.inner, layout.gutter)
+      : NO_TOOLS,
+  )
+
+  function apply({ tree, leaf }: Edit) {
+    if (!layout || drag) return
+    const shown = layout.tree
+    chosen = { index, arrangement: arrangement(tree), leaf, from: chosen }
+    changePage(index, (p) => setLayout(p, tree, shown))
+  }
+
+  function back() {
+    changePage(index, undo)
+    const from = chosen?.from
+    if (from && layout && from.arrangement === arrangement(layout.tree)) chosen = from
+  }
 
   function ontap(x: number, y: number) {
     const leaf = boxes.findIndex(
@@ -118,10 +147,11 @@
       if (key !== 'escape') return
       drag = null
     } else if (e.ctrlKey && (key === 'y' || (key === 'z' && e.shiftKey))) changePage(index, redo)
-    else if (e.ctrlKey && key === 'z') changePage(index, undo)
+    else if (e.ctrlKey && key === 'z') back()
     else if (e.ctrlKey || e.shiftKey) return
     else if (key === 'arrowleft') step(-1)
     else if (key === 'arrowright') step(1)
+    else if (key === 'delete' && tools.remove) apply(tools.remove)
     else if (key === 'escape') {
       if (selected) chosen = null
       else onback()
@@ -146,12 +176,7 @@
     <button aria-label={s.next} title={s.next} disabled={index === last} onclick={() => step(1)}>
       ▶
     </button>
-    <button
-      aria-label={s.undo}
-      title={s.undoTitle}
-      disabled={!history.undo.length}
-      onclick={() => changePage(index, undo)}
-    >
+    <button aria-label={s.undo} title={s.undoTitle} disabled={!history.undo.length} onclick={back}>
       ↶
     </button>
     <button
@@ -164,9 +189,11 @@
     </button>
     <h2>{strings.chapter.page(sheet.label)}</h2>
     <span class="muted">{strings.chapter.panels(sheet.panels)}</span>
-    {#each marks as m, k (k)}
-      <span class="mark {m.tone}" title={m.title || undefined}>{m.text}</span>
-    {/each}
+    <div class="marks">
+      {#each marks as m, k (k)}
+        <span class="mark {m.tone}" title={m.title || undefined}>{m.text}</span>
+      {/each}
+    </div>
   </div>
 
   <!-- Another page starts fitted, its text from the top; another proposal keeps both -->
@@ -187,17 +214,26 @@
         </ZoomPage>
       </div>
       <aside>
-        <PageDetails
-          {page}
-          details={pageDetails(script, report, index, !!work.layout)}
-          proposal={work.proposal}
-          proposals={script.proposals[index]?.proposals.length ?? 0}
-          edited={!!work.layout}
-          selected={selected?.leaf.ids ?? []}
-          size={selected?.rect ?? null}
-          onproposal={(by) => stepProposal(index, by)}
-          onreset={() => changePage(index, (p) => setLayout(p, null, p.work.layout))}
-        />
+        {#if layout}
+          <PanelTools
+            {tools}
+            panels={selected?.leaf.ids ?? null}
+            size={selected?.rect ?? null}
+            onedit={apply}
+          />
+        {/if}
+        <div class="details">
+          <PageDetails
+            {page}
+            details={pageDetails(script, report, index, work.layout)}
+            proposal={work.proposal}
+            proposals={script.proposals[index]?.proposals.length ?? 0}
+            edited={!!work.layout}
+            selected={selected?.leaf.ids ?? null}
+            onproposal={(by) => stepProposal(index, by)}
+            onreset={() => changePage(index, (p) => setLayout(p, null, p.work.layout))}
+          />
+        </div>
       </aside>
     </div>
   {/key}
@@ -210,12 +246,28 @@
     height: 100%;
   }
 
+  /* Always one line: a mark more must not push the page and the tools down */
   .bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
     margin-bottom: 12px;
+  }
+
+  .bar > :not(.marks) {
+    flex: none;
+  }
+
+  .marks {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .marks .mark {
+    flex: none;
   }
 
   h2 {
@@ -237,7 +289,16 @@
     min-height: 0;
   }
 
+  /* The tools stay in sight while the script scrolls to the selected panel */
   aside {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .details {
+    flex: 1;
+    min-height: 0;
     overflow: auto;
     padding-right: 8px;
   }
@@ -256,7 +317,15 @@
       margin-bottom: 16px;
     }
 
+    .bar {
+      flex-wrap: wrap;
+    }
+
     aside {
+      display: block;
+    }
+
+    .details {
       overflow: visible;
       padding: 0;
     }

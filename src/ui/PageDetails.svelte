@@ -1,8 +1,6 @@
 <script lang="ts">
-  // Beside the page: the selected panel, whether the page shows a proposal or the user's layout, why
-  // it looks as it does, the warnings, the page's notes and its script, read-only.
+  // Beside the page: whether it shows a proposal or the user's layout, why it looks as it does, the warnings, the page's notes and its script, read-only.
   import type { Balloon, Page } from '../core/script.ts'
-  import type { Rect } from '../core/tree.ts'
   import { strings } from '../strings.ts'
   import type { PageDetails } from './details.ts'
 
@@ -13,7 +11,6 @@
     proposals,
     edited,
     selected,
-    size,
     onproposal,
     onreset,
   }: {
@@ -24,9 +21,8 @@
     proposals: number
     /** The page has a layout of the user's. */
     edited: boolean
-    /** The script panels in the selected frame, by position, and its size; `null` with none. */
-    selected: number[]
-    size: Rect | null
+    /** The script panels in the selected frame, by position; `null` with no frame selected. */
+    selected: number[] | null
     onproposal: (by: number) => void
     /** Back to the proposal. */
     onreset: () => void
@@ -34,7 +30,7 @@
 
   const s = strings.pageView
   const sections: HTMLElement[] = $state([])
-  const first = $derived(selected[0])
+  const first = $derived(selected?.[0])
 
   // Selecting a panel shows its script; in a narrow window the script is below the page, and
   // scrolling there would take the page away
@@ -65,17 +61,14 @@
   </div>
 {/snippet}
 
-{#if proposals > 0}
-  <p class="selection" class:muted={!size}>
-    {size ? s.selection(selected, size.w, size.h) : s.editHint}
-  </p>
-{/if}
-
 {#if edited}
   <div class="proposal">
     <b class="edited">{s.edited}</b>
     <button onclick={onreset}>{s.reset(proposal + 1)}</button>
   </div>
+  <p class="differs">
+    {details.differs.length ? s.differs(details.differs) : s.asScript}
+  </p>
 {:else if proposals > 0}
   <div class="proposal">
     <b>{s.proposal(proposal + 1, proposals)}</b>
@@ -152,7 +145,7 @@
   </section>
 {/if}
 {#each page.panels as panel, i (i)}
-  <section class:selected={selected.includes(i + 1)} bind:this={sections[i]}>
+  <section class:selected={selected?.includes(i + 1)} bind:this={sections[i]}>
     <h4>
       {s.panel(i + 1)}
       {#if panel.shot}<span class="mark">{panel.shot}</span>{/if}
@@ -168,10 +161,9 @@
 {/each}
 
 <style>
-  /* Two lines kept, so selecting a panel moves nothing below */
-  .selection {
-    min-height: 2.9em;
-    margin-bottom: 8px;
+  .differs {
+    margin-top: 6px;
+    color: var(--muted);
     font-size: 13px;
   }
 
