@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { writeDocx } from '../../scripts/docx.ts'
 import { fixtureScripts } from '../../scripts/fixtures.ts'
+import { borders } from '../core/tree.ts'
+import { moveBorder } from '../core/edit.ts'
 import { openScript } from '../core/load.ts'
+import { NEW_WORK } from '../core/reload.ts'
+import { shownLayout } from '../core/work.ts'
 import { buildReport } from './report.ts'
 import { drawSheets, pageMarks, spreadsView } from './sheets.ts'
 
@@ -90,5 +94,35 @@ describe('spreadsView', () => {
     expect(view.spreads[2]!.sides[1]).toEqual({ kind: 'blank', text: 'empty' })
     for (const b of blanks)
       expect(b.text).toMatch(/^(inside (back )?cover|empty|page \d+ missing)$/)
+  })
+})
+
+describe('a page edited by the user', () => {
+  const script = hints!
+  const { tree, inner, gutter } = shownLayout(script, 1)!
+  const edge = borders(tree, inner, gutter)[0]!
+  const layout = moveBorder(tree, edge.path, edge.i, -60, inner, gutter)
+  const work = script.chapter.pages.map((_, i) => (i === 1 ? { ...NEW_WORK, layout } : NEW_WORK))
+
+  it('is drawn with its layout, and the others as before', () => {
+    const before = drawSheets(script, 'structure')
+    const after = drawSheets(script, 'structure', work)
+    after.forEach((sheet, i) => {
+      if (i === 1) expect(sheet.shapes).not.toEqual(before[i]!.shapes)
+      else expect(sheet).toEqual(before[i])
+    })
+  })
+
+  it('is marked, and judged on its own layout', () => {
+    const report = buildReport(script, work)
+    const marks = pageMarks(script, report, work)
+    marks.forEach((m, i) => expect(m.some((x) => x.text === 'edited')).toBe(i === 1))
+    const followed = (r: typeof report) =>
+      r.hints.filter((h) => h.page.index === 1).map((h) => h.followed)
+    // Panel 1 is no longer two thirds of the page
+    expect(followed(report)).not.toEqual(followed(buildReport(script)))
+    expect(report.hints.filter((h) => h.page.index !== 1)).toEqual(
+      buildReport(script).hints.filter((h) => h.page.index !== 1),
+    )
   })
 })

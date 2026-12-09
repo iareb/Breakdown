@@ -1,52 +1,131 @@
 <script lang="ts">
-  // One page open on its own: the page with zoom and pan, and beside it (below, in a narrow window)
-  // why it looks as it does and its script.
-  import type { Page } from '../core/script.ts'
+  // One page open on its own: the page with zoom, pan and the editing tools, and beside it (below,
+  // in a narrow window) why it looks as it does and its script. There is no "edit" mode: a click
+  // selects a panel, a border is dragged, and undo puts right what was not meant.
+  import { moveBorder } from '../core/edit.ts'
+  import { arrangement } from '../core/layout.ts'
+  import type { OpenScript } from '../core/load.ts'
+  import type { StoryboardContent } from '../core/storyboard.ts'
+  import { borders, leafBoxes, type LayoutTree } from '../core/tree.ts'
+  import { NEW_STATE, redo, setLayout, shownLayout, undo } from '../core/work.ts'
   import { strings } from '../strings.ts'
-  import type { PageDetails as Details } from './details.ts'
+  import { pageDetails } from './details.ts'
+  import EditLayer from './EditLayer.svelte'
   import { inField } from './keys.ts'
   import PageDetails from './PageDetails.svelte'
-  import type { Mark, Sheet } from './sheets.ts'
-  import ZoomPage from './ZoomPage.svelte'
+  import type { Report } from './report.ts'
+  import { changePage, session, stepProposal } from './session.svelte.ts'
+  import { drawSheet, type Mark } from './sheets.ts'
+  import ZoomPage, { type Grab } from './ZoomPage.svelte'
 
   let {
-    page,
-    sheet,
+    script,
+    report,
+    mode,
+    index,
     marks,
-    details,
-    proposal,
-    proposals,
-    last,
     onback,
     onpage,
-    onproposal,
   }: {
-    page: Page
-    sheet: Sheet
+    script: OpenScript
+    report: Report
+    mode: StoryboardContent
+    /** The page shown. */
+    index: number
     marks: Mark[]
-    details: Details
-    proposal: number
-    proposals: number
-    /** The index of the chapter's last page. */
-    last: number
     onback: () => void
     onpage: (index: number) => void
-    onproposal: (by: number) => void
   } = $props()
 
   const s = strings.pageView
 
+  const page = $derived(script.chapter.pages[index]!)
+  const last = $derived(script.chapter.pages.length - 1)
+  const history = $derived(session.pages[index] ?? NEW_STATE)
+  const work = $derived(history.work)
+  const layout = $derived(shownLayout(script, index, work))
+
+  /**
+   * A border being dragged: only the page follows it. What is beside and above the page waits for
+   * the end, because nothing may change size or place while the pointer is down.
+   */
+  let drag = $state.raw<{ border: number; tree: LayoutTree } | null>(null)
+  const tree = $derived(drag?.tree ?? layout?.tree ?? null)
+  const sheet = $derived(
+    drawSheet(script, index, mode, drag ? { ...work, layout: drag.tree } : work),
+  )
+  const boxes = $derived(layout && tree ? leafBoxes(tree, layout.inner, layout.gutter) : [])
+  const edges = $derived(layout && tree ? borders(tree, layout.inner, layout.gutter) : [])
+
+  /** The selected panel, by its place in an arrangement: in another one it would be another panel. */
+  let chosen = $state.raw<{ index: number; arrangement: string; leaf: number } | null>(null)
+  const selected = $derived(
+    chosen && tree && chosen.index === index && chosen.arrangement === arrangement(tree)
+      ? (boxes[chosen.leaf] ?? null)
+      : null,
+  )
+
+  function ontap(x: number, y: number) {
+    const leaf = boxes.findIndex(
+      ({ rect: r }) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h,
+    )
+    chosen = leaf < 0 || !tree ? null : { index, arrangement: arrangement(tree), leaf }
+  }
+
+  function grab(target: Element): Grab | null {
+    const handle = target.closest<HTMLElement>('[data-border]')
+    const from = layout
+    if (!handle || !from) return null
+    const border = Number(handle.dataset.border)
+    const edge = edges[border]!
+    const page = index
+    const { dir, path, i } = edge
+    // Always from the layout as it was when taken, so the border is where the pointer is
+    const mine = { border, tree: from.tree }
+    drag = mine
+    let live: typeof drag = mine
+    const held = () => drag !== null && drag === live
+    return {
+      cursor: dir === 'cols' ? 'col-resize' : 'row-resize',
+      move(dx, dy, free) {
+        if (!held()) return
+        const by = dir === 'cols' ? dx : dy
+        const tree = moveBorder(from.tree, path, i, by, from.inner, from.gutter, !free)
+        drag = live = { border, tree }
+      },
+      end() {
+        if (!held()) return
+        const { tree } = drag!
+        drag = null
+        changePage(page, (p) => setLayout(p, tree, from.tree))
+      },
+      cancel() {
+        if (held()) drag = null
+      },
+    }
+  }
+
   function step(by: number) {
-    const to = sheet.index + by
+    const to = index + by
     if (to >= 0 && to <= last) onpage(to)
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || inField(e)) return
-    if (e.key === 'ArrowLeft') step(-1)
-    else if (e.key === 'ArrowRight') step(1)
-    else if (e.key === 'Escape') onback()
-    else return
+    if (e.altKey || e.metaKey || inField(e)) return
+    const key = e.key.toLowerCase()
+    if (drag) {
+      // Only giving up the drag: anything else would change the page under the pointer
+      if (key !== 'escape') return
+      drag = null
+    } else if (e.ctrlKey && (key === 'y' || (key === 'z' && e.shiftKey))) changePage(index, redo)
+    else if (e.ctrlKey && key === 'z') changePage(index, undo)
+    else if (e.ctrlKey || e.shiftKey) return
+    else if (key === 'arrowleft') step(-1)
+    else if (key === 'arrowright') step(1)
+    else if (key === 'escape') {
+      if (selected) chosen = null
+      else onback()
+    } else return
     e.preventDefault()
   }
 </script>
@@ -59,18 +138,29 @@
     <button
       aria-label={s.previous}
       title={s.previous}
-      disabled={sheet.index === 0}
+      disabled={index === 0}
       onclick={() => step(-1)}
     >
       ◀
     </button>
-    <button
-      aria-label={s.next}
-      title={s.next}
-      disabled={sheet.index === last}
-      onclick={() => step(1)}
-    >
+    <button aria-label={s.next} title={s.next} disabled={index === last} onclick={() => step(1)}>
       ▶
+    </button>
+    <button
+      aria-label={s.undo}
+      title={s.undoTitle}
+      disabled={!history.undo.length}
+      onclick={() => changePage(index, undo)}
+    >
+      ↶
+    </button>
+    <button
+      aria-label={s.redo}
+      title={s.redoTitle}
+      disabled={!history.redo.length}
+      onclick={() => changePage(index, redo)}
+    >
+      ↷
     </button>
     <h2>{strings.chapter.page(sheet.label)}</h2>
     <span class="muted">{strings.chapter.panels(sheet.panels)}</span>
@@ -80,11 +170,34 @@
   </div>
 
   <!-- Another page starts fitted, its text from the top; another proposal keeps both -->
-  {#key sheet.index}
+  {#key index}
     <div class="columns">
-      <div class="page"><ZoomPage {sheet} /></div>
+      <div class="page">
+        <ZoomPage {sheet} {grab} {ontap}>
+          {#snippet overlay(scale)}
+            <EditLayer
+              w={sheet.w}
+              h={sheet.h}
+              {scale}
+              borders={edges}
+              selected={selected?.rect ?? null}
+              active={drag?.border ?? null}
+            />
+          {/snippet}
+        </ZoomPage>
+      </div>
       <aside>
-        <PageDetails {page} {details} {proposal} {proposals} {onproposal} />
+        <PageDetails
+          {page}
+          details={pageDetails(script, report, index, !!work.layout)}
+          proposal={work.proposal}
+          proposals={script.proposals[index]?.proposals.length ?? 0}
+          edited={!!work.layout}
+          selected={selected?.leaf.ids ?? []}
+          size={selected?.rect ?? null}
+          onproposal={(by) => stepProposal(index, by)}
+          onreset={() => changePage(index, (p) => setLayout(p, null, p.work.layout))}
+        />
       </aside>
     </div>
   {/key}

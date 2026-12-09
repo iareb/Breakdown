@@ -7,6 +7,7 @@
   --accent: #f2b84b;
   --paper: #fbfaf6;
   --turn-in: #8ab4ff;
+  --good: #7ccf8a;
 
   color-scheme: dark;
   font:
@@ -70,6 +71,11 @@ button:disabled,
 .mark.info {
   border-color: var(--turn-in);
   color: var(--turn-in);
+}
+
+.mark.good {
+  border-color: var(--good);
+  color: var(--good);
 }
 
 .mark.warn {

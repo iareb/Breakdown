@@ -10,6 +10,7 @@ import {
   type OpenErrorCode,
   type OpenScript,
 } from '../core/load.ts'
+import { chooseProposal, NEW_STATE, type PageState } from '../core/work.ts'
 import { readSettings, writeSettings } from '../core/settings.ts'
 import type { Chosen } from './files.ts'
 
@@ -30,8 +31,10 @@ class Session {
    * and the core compares its objects by identity (a hint and its result in a proposal).
    */
   script: OpenScript | null = $state.raw(null)
-  /** The proposal shown on each page, by index; a page missing here shows its first. */
-  selected: number[] = $state.raw([])
+  /** The user's work on each page, by index, with its history. */
+  pages: PageState[] = $state.raw([])
+  /** The same without the history: what the pages show. */
+  work = $derived(this.pages.map((p) => p.work))
   /** Margin, gutter and shot weights, for every script. */
   options: LayoutOptions = $state.raw(storedOptions())
   /** The name of the file being opened, to say so while it is read. */
@@ -51,7 +54,7 @@ export async function open(choose: () => Promise<Chosen | null>) {
     const file = await chosen.read()
     const script = await openScript(file.bytes, file.name, file.path, session.options)
     session.script = script
-    session.selected = script.chapter.pages.map(() => 0)
+    session.pages = script.chapter.pages.map(() => NEW_STATE)
     session.error = null
   } catch (e) {
     if (!(e instanceof OpenError)) throw e
@@ -70,14 +73,23 @@ export function changeOptions(change: Partial<LayoutOptions>) {
     // Storage full or refused: the settings still hold until the app closes
   }
   if (!session.script) return
-  const again = proposeAgain(session.script, session.selected, session.options)
+  const chosen = session.work.map((w) => w.proposal)
+  const again = proposeAgain(session.script, chosen, session.options)
   session.script = again.script
-  session.selected = again.selected
+  session.pages = session.pages.map((p, i) => ({
+    ...p,
+    work: { ...p.work, proposal: again.selected[i]! },
+  }))
+}
+
+/** Changes the user's work on one page. */
+export function changePage(index: number, change: (state: PageState) => PageState) {
+  session.pages = session.pages.map((p, i) => (i === index ? change(p) : p))
 }
 
 /** Shows the proposal `by` places along on a page; after the last comes the first again. */
-export function stepProposal(page: number, by: number) {
-  const count = session.script?.proposals[page]?.proposals.length ?? 0
+export function stepProposal(index: number, by: number) {
+  const count = session.script?.proposals[index]?.proposals.length ?? 0
   if (count === 0) return
-  session.selected = session.selected.map((n, i) => (i === page ? (n + by + count) % count : n))
+  changePage(index, (p) => chooseProposal(p, (p.work.proposal + by + count) % count))
 }

@@ -118,7 +118,7 @@ Decided on 5 December 2026: **Tauri 2 + Svelte 5 + TypeScript**, an app for **de
 | Parser and layout engine | Plain TypeScript, **independent of the UI and of Tauri** | Tested on its own, and could run in a web version one day |
 | Drawing pages | SVG in the webview | Unlike Gutter (huge images on canvas), this needs vector shapes, text and interaction on borders; pages are few and simple |
 | PDF export | A small PDF writer of our own (from the prototype), in the webview | Vector, A4 and A3, selectable text, no libraries; 63 pages in 5 ms on the computer, 10 ms on the phone ([`save-pdf` spike](spikes/save-pdf.md)) |
-| Storage | SQLite in Rust, as in Gutter (to confirm in M4) | The archive; see [The archive](#the-archive) |
+| Storage | One JSON file per storyboard, written by Rust | The archive; see [The archive](#the-archive) |
 | Tests | Vitest, on generated scripts that copy the real format | Expected numbers (pages, panels, balloons) checkable without reading code |
 
 **What mobile adds** (to verify on a real phone, not on paper):
@@ -253,7 +253,7 @@ Each candidate gets a score against these criteria (explicit constraints weigh f
 - Split a panel in two, side by side or stacked; merge two adjacent panels.
 - **Panel shape:** make a panel horizontal or vertical. The program first tries changing only ratios, then rotating the group, and picks the way that changes the page least; it says what it did and which other panels changed, or that it isn't possible without upsetting the page.
 - **Group arrangement:** the sibling panels of the selected one side by side or stacked.
-- Swap two panels; move a panel to another page.
+- Swap two panels; move a panel to another page (later: every page holds exactly its own script panels).
 - Pick another template; "another proposal".
 - Margins, gutter, page size (global and per page); full-page panel (splash).
 - Undo and redo, everywhere.
@@ -346,13 +346,13 @@ As in Gutter, **the app opens on the archive**: the grid of the storyboards made
 
 **Folders on Android:** remembered and looked through again every time the archive opens, as in Gutter; anything new is added. On a computer a folder is added once; watching it comes later. On Android files and folders are picked with Gutter's `documents` plugin, which keeps the permission.
 
-**Where the data lives:** SQLite in Rust as in Gutter, in the app's data folder, with a versioned schema (the steps from one version to the next run at startup, all or none; a newer database is refused). Tables: storyboards (address, name, title, size, fingerprint, pages, added, opened), working state (page, view, mode), work (layout and lettering per page, as JSON) and remembered folders. Open question for M4: with tens of storyboards rather than Gutter's hundreds of comics, one JSON file per storyboard may be enough. The prototype's project file (JSON) can be imported into the archive, so nothing made with the prototype is lost.
+**Where the data lives** (decided 9 December 2026): one JSON file per storyboard in the app's data folder, with a format version (an older one is brought up to date when read, a newer one is refused and left alone), written whole to a temporary file and then renamed, so a crash never leaves half a file. It holds the storyboard's identity (address, name, title, fingerprint), the work (layout, chosen proposal and lettering per page) and the working state (page, view, mode). SQLite, used by Gutter for hundreds of comics, is not needed for tens of storyboards, and a file each is easy to copy and to recover. The prototype's project file (JSON) can be imported into the archive, so nothing made with the prototype is lost.
 
 ## Interface
 
 - **Archive:** the opening screen with every storyboard (see [The archive](#the-archive)); from there into the editor and back with "‹ Archive".
 - **Chapter view:** every page as a thumbnail in a grid, to judge the chapter's rhythm; or as printed **spreads**, page 1 alone on the right, with page turns marked (↻ on the last panel before turning, ▶ on the first after). A click opens a page.
-- **Page view:** the A4 page with zoom and pan; panels with number and a summary of their text; the editing tools; the script's full text for the page, read-only; the reasons for the proposal.
+- **Page view:** the A4 page with zoom and pan; panels with number and a summary of their text; the editing tools, always at hand (no "edit" mode); the script's full text for the page, read-only; the reasons for the proposal.
 - **Import report:** numbers, warnings and hints read, each linked to its page.
 - **Settings:** shot weights, margins, gutter, change detection statistics; in a panel beside the pages, so a change shows on them at once.
 - Dark theme by default, as in Gutter.
@@ -402,7 +402,6 @@ Before this repo, a single HTML file answered the risk questions visually. It re
 
 - **An ambiguous layout note.** One page asks for a 2/3-of-the-page "horizontal" panel 1 with two "vertical" panels stacked under it: on A4, a full-width panel taking 2/3 of the page is nearly square, and two panels stacked in the remaining third are not vertical. The prototype picks a compromise and says so; "another proposal" shows the other reading. The author decides what is meant in such cases.
 - **Shot weights:** the starting signs are to be confirmed, especially the negative weight of close-ups and details.
-- **Storage for the archive:** SQLite as in Gutter is the plan; one JSON file per storyboard may be enough (M4).
 - **Trash for removed storyboards:** needed or not (M4).
 - **Physical format of the final comic:** A4 is the default working sheet and a project parameter (the tree's ratios are relative, so changing format is easy); printed western comics have other proportions (US about 1:1.55, Franco-Belgian and Italian about 1:1.3–1.4, manga about 1:1.4–1.5; A4 is 1:1.41).
 - **Settled:** name (Breakdown; *Thumbnail*, *Tavola* and *Roughs* discarded), license (MIT), A4 portrait as default, page 1 alone on the right in spreads, panel contents (number and text, lettering to try, no sketches), implicit rules (shots as a weak, editable preference), reload (automatic: polling every second on the desktop, one check when a storyboard opens on Android), repo language (English), other authors (not a goal).

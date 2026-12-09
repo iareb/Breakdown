@@ -231,6 +231,28 @@ export function hintSatisfaction(
   }
 }
 
+/** The hints a layout can be judged on: one about several panels needs at least two of them. */
+const usableHints = (page: Page) =>
+  page.hints.filter(
+    (h) =>
+      h.panels.length > 0 &&
+      (!['stacked', 'row', 'growing'].includes(h.kind) || h.panels.length >= 2),
+  )
+
+/** How well any layout of a page follows its hints, the user's layouts included. */
+export function judgeHints(
+  page: Page,
+  tree: LayoutTree,
+  inner: Rect,
+  gutter: number,
+): HintResult[] {
+  const rects = panelRects(tree, inner, gutter, page.panels.length)
+  return usableHints(page).map((hint) => ({
+    hint,
+    satisfied: hintSatisfaction(hint, rects, gutter, inner.w * inner.h),
+  }))
+}
+
 /** A small, stable number in [0, 1) from a text (FNV-1a), to vary ties from page to page. */
 function jitter(text: string): number {
   let h = 2166136261
@@ -387,12 +409,7 @@ export function proposeLayouts(
   const count = page.panels.length
   if (count === 0) return { ...frame, proposals: [], shots: [] }
 
-  // Hints about several panels need at least two of them
-  const hints = page.hints.filter(
-    (h) =>
-      h.panels.length > 0 &&
-      (!['stacked', 'row', 'growing'].includes(h.kind) || h.panels.length >= 2),
-  )
+  const hints = usableHints(page)
   const { w, shots } = targetWeights(page, hints, options)
   const key = context.seed + page.number
   const all: Proposal[] = []

@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Beside the page: the proposal shown and why it looks as it does, the warnings, the page's notes
-  // and its script, read-only.
+  // Beside the page: the selected panel, whether the page shows a proposal or the user's layout, why
+  // it looks as it does, the warnings, the page's notes and its script, read-only.
   import type { Balloon, Page } from '../core/script.ts'
+  import type { Rect } from '../core/tree.ts'
   import { strings } from '../strings.ts'
   import type { PageDetails } from './details.ts'
 
@@ -10,17 +11,38 @@
     details,
     proposal,
     proposals,
+    edited,
+    selected,
+    size,
     onproposal,
+    onreset,
   }: {
     page: Page
     details: PageDetails
     /** The proposal shown, from 0, of how many. */
     proposal: number
     proposals: number
+    /** The page has a layout of the user's. */
+    edited: boolean
+    /** The script panels in the selected frame, by position, and its size; `null` with none. */
+    selected: number[]
+    size: Rect | null
     onproposal: (by: number) => void
+    /** Back to the proposal. */
+    onreset: () => void
   } = $props()
 
   const s = strings.pageView
+  const sections: HTMLElement[] = $state([])
+  const first = $derived(selected[0])
+
+  // Selecting a panel shows its script; in a narrow window the script is below the page, and
+  // scrolling there would take the page away
+  $effect(() => {
+    if (first !== undefined && matchMedia('(min-width: 761px)').matches)
+      sections[first - 1]?.scrollIntoView({ block: 'nearest' })
+  })
+
   const FOLLOWED = { yes: '✓', partly: '◐', no: '✗', unused: '–' }
 </script>
 
@@ -44,6 +66,17 @@
 {/snippet}
 
 {#if proposals > 0}
+  <p class="selection" class:muted={!size}>
+    {size ? s.selection(selected, size.w, size.h) : s.editHint}
+  </p>
+{/if}
+
+{#if edited}
+  <div class="proposal">
+    <b class="edited">{s.edited}</b>
+    <button onclick={onreset}>{s.reset(proposal + 1)}</button>
+  </div>
+{:else if proposals > 0}
   <div class="proposal">
     <b>{s.proposal(proposal + 1, proposals)}</b>
     <button
@@ -56,8 +89,10 @@
     </button>
     <button disabled={proposals < 2} onclick={() => onproposal(1)}>{s.another}</button>
   </div>
+{/if}
 
-  <h3>{s.why}</h3>
+{#if proposals > 0}
+  <h3>{edited ? s.whyEdited : s.why}</h3>
   <ul>
     {#each details.reasons as r, i (i)}
       {#if r.kind === 'hint'}
@@ -117,7 +152,7 @@
   </section>
 {/if}
 {#each page.panels as panel, i (i)}
-  <section>
+  <section class:selected={selected.includes(i + 1)} bind:this={sections[i]}>
     <h4>
       {s.panel(i + 1)}
       {#if panel.shot}<span class="mark">{panel.shot}</span>{/if}
@@ -133,6 +168,17 @@
 {/each}
 
 <style>
+  /* Two lines kept, so selecting a panel moves nothing below */
+  .selection {
+    min-height: 2.9em;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .edited {
+    color: var(--good);
+  }
+
   .proposal {
     display: flex;
     flex-wrap: wrap;
@@ -178,7 +224,7 @@
   }
 
   .sign.yes {
-    color: #7ccf8a;
+    color: var(--good);
   }
 
   .sign.partly {
@@ -200,13 +246,19 @@
   }
 
   .read.yes {
-    color: #7ccf8a;
+    color: var(--good);
   }
 
   section {
     padding: 10px 0;
     border-top: 1px solid var(--line);
     font-size: 14px;
+  }
+
+  section.selected {
+    box-shadow: inset 3px 0 var(--turn-in);
+    padding-left: 10px;
+    background: rgb(138 180 255 / 0.08);
   }
 
   h4 {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { writeDocx } from '../../scripts/docx.ts'
 import { fixtureScripts } from '../../scripts/fixtures.ts'
 import { openScript } from '../core/load.ts'
+import { NEW_WORK } from '../core/reload.ts'
 import { strings } from '../strings.ts'
 import { buildReport } from './report.ts'
 
@@ -62,9 +63,10 @@ describe('buildReport', () => {
     // With other proposals shown, the same hints are listed; only how they are followed changes
     const other = buildReport(
       open,
-      open.proposals.map((p) => p.proposals.length - 1),
+      open.proposals.map((p) => ({ ...NEW_WORK, proposal: p.proposals.length - 1 })),
     )
     expect(other.hints.map((h) => h.meaning)).toEqual(report.hints.map((h) => h.meaning))
+    expect(other.hints.map((h) => h.followed)).not.toEqual(report.hints.map((h) => h.followed))
   })
 
   it('counts what was read', () => {

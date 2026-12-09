@@ -3,15 +3,14 @@
   import type { OpenScript } from '../core/load.ts'
   import type { StoryboardContent } from '../core/storyboard.ts'
   import { strings } from '../strings.ts'
-  import { pageDetails } from './details.ts'
   import OpenButton from './OpenButton.svelte'
   import PageScreen from './PageScreen.svelte'
   import PagesView from './PagesView.svelte'
   import { buildReport } from './report.ts'
   import ReportView from './ReportView.svelte'
-  import { session, stepProposal } from './session.svelte.ts'
+  import { session } from './session.svelte.ts'
   import SettingsPanel from './SettingsPanel.svelte'
-  import { drawSheet, drawSheets, pageMarks, spreadsView } from './sheets.ts'
+  import { drawSheets, pageMarks, spreadsView } from './sheets.ts'
   import SpreadsView from './SpreadsView.svelte'
 
   let { script }: { script: OpenScript } = $props()
@@ -29,10 +28,10 @@
   let main: HTMLElement | undefined = $state()
   let scroll = 0
 
-  const report = $derived(buildReport(script, session.selected))
+  const report = $derived(buildReport(script, session.work))
   // Not computed while a page is open: then only that page is drawn
-  const sheets = $derived(drawSheets(script, mode, session.selected))
-  const marks = $derived(pageMarks(script, report))
+  const sheets = $derived(drawSheets(script, mode, session.work))
+  const marks = $derived(pageMarks(script, report, session.work))
   const spreads = $derived(spreadsView(script))
   const tabs = Object.keys(strings.chapter.tabs) as Tab[]
   const modes = Object.keys(strings.chapter.modes) as (Mode & StoryboardContent)[]
@@ -119,16 +118,13 @@
     <main bind:this={main} class:single={page !== null} style:--page="{size}px">
       {#if page !== null}
         <PageScreen
-          page={script.chapter.pages[page]!}
-          sheet={drawSheet(script, page, mode, session.selected[page])}
+          {script}
+          {report}
+          {mode}
+          index={page}
           marks={marks[page] ?? []}
-          details={pageDetails(script, report, page)}
-          proposal={session.selected[page] ?? 0}
-          proposals={script.proposals[page]?.proposals.length ?? 0}
-          last={script.chapter.pages.length - 1}
           onback={back}
           onpage={showPage}
-          onproposal={(by) => page !== null && stepProposal(page, by)}
         />
       {:else if tab === 'pages'}
         <PagesView {sheets} {marks} onopen={openPage} />

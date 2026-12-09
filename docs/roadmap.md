@@ -22,6 +22,7 @@ Spikes (M0.5) live on throwaway branches named `spike/<name>` that are never mer
 | M0.5 — Risk check | **Done** (Dec 7, 2026): four spikes, see below; on a phone the script is checked once when a storyboard opens |
 | M1 — Core | **Done** (Dec 8, 2026): the prototype's core in `src/core/`, module by module with tests; on the real scripts the same results as the prototype |
 | M2 — View and proposal | **Done** (Dec 9, 2026): a script opens on Windows with its report, grid, spreads, pages and settings |
+| M3 — Editing and saving | In progress: 3.1 (Dec 9) done |
 
 The prototype already showed, in throwaway form, what M2 to M6 will do: the milestones below rebuild it with clean code, tests and mobile. No time estimates yet: they come after the M0.5 spikes, as for Gutter.
 
@@ -76,11 +77,19 @@ Importing a script, the import report, the chapter grid, the page view with the 
 
 ## M3 — Editing and saving
 
-Borders, shape, group, split and merge, swap, undo and redo; the work saved per storyboard.
+The operations are in the core since M1 (`src/core/edit.ts`); this milestone gives them an interface, a history and a place to be saved. Decided on December 9, 2026: the tools are always at hand in the page view, with no "edit" mode to switch on; the work is saved in one JSON file per storyboard; moving a panel to another page is left for later, because every page holds exactly its own script panels.
+
+| Step | Content | How to try it |
+| --- | --- | --- |
+| 3.1 Borders, undo and redo **(done)** | A click selects a panel, a border is dragged with snaps (Alt moves freely). The first change makes the page the user's: no proposal or setting recomputes it. Undo and redo per page, "Back to the proposal", a mark on edited pages; hints are judged on the layout shown | Every border of the generated scripts ends where the pointer lifts, or at a snap or the minimum; undo goes back to the proposal |
+| 3.2 Saving | The layouts and the chosen proposals saved by themselves, one JSON file per storyboard in the app's data folder, found again when the script is opened. If the script changed meanwhile, a layout that no longer holds its page's panels is set aside and reported, never deleted (the real comparison is M5) | Edit, close at once, reopen: everything is there; the same with a page whose panels changed |
+| 3.3 Split, merge, delete | Split a panel side by side or stacked, merge it with a neighbour, delete an added one; the page says how it differs from the script | Each operation and its undo on the generated scripts |
+| 3.4 Shape, group, swap | Make a panel horizontal or vertical, saying which others changed; arrange its group side by side or stacked; swap two panels | As above |
+| 3.5 A page's own margins, and closing | Margin and gutter for one page; a full run on every tool; README and docs | A chapter laid out from start to end, closed and reopened |
 
 ## M4 — Archive
 
-The opening screen, like Gutter's library: covers, "Continue working", adding files and folders (several at once), removing with confirmation, missing storyboards and "Find again", importing the prototype's project file. Storage confirmed here (SQLite as in Gutter, or JSON files). It comes after editing because work has to be saved per storyboard, and before reloading because reloading needs a storyboard's identity.
+The opening screen, like Gutter's library: covers, "Continue working", adding files and folders (several at once), removing with confirmation, missing storyboards and "Find again", importing the prototype's project file. It reads the JSON files of M3. It comes after editing because work has to be saved per storyboard, and before reloading because reloading needs a storyboard's identity.
 
 ## M5 — Follow the file and reload
 
@@ -94,4 +103,4 @@ One-column interface, touch, saving and sharing the PDF, opening files and folde
 
 ## Later
 
-An embedded comic lettering font, page sizes other than A4, slanted and inset panels, the other platforms.
+Moving a panel to another page, an embedded comic lettering font, page sizes other than A4, slanted and inset panels, the other platforms.

@@ -4,9 +4,11 @@
 
 import { describeHint } from '../core/hints.ts'
 import { chapterCounts, type OpenScript } from '../core/load.ts'
+import type { PageWork } from '../core/reload.ts'
 import type { BalloonType, ImportWarning, Page } from '../core/script.ts'
 import { buildSpreads } from '../core/spreads.ts'
 import { pageLabel } from '../core/storyboard.ts'
+import { shownLayout } from '../core/work.ts'
 import { strings } from '../strings.ts'
 
 /** A page of the chapter: its index, to open it, and its label (`7`, `18–19`). */
@@ -46,11 +48,11 @@ function warningText(warning: ImportWarning): string {
 }
 
 /**
- * The report of an open script. `selected` is the proposal shown on each page (the first when
- * missing), whose hints are said to be followed or not.
+ * The report of an open script. `work` is each page's layout or chosen proposal (the first when
+ * missing): the hints are said to be followed or not by the layout shown.
  */
-export function buildReport(script: OpenScript, selected: number[] = []): Report {
-  const { chapter, proposals } = script
+export function buildReport(script: OpenScript, work: PageWork[] = []): Report {
+  const { chapter } = script
   const { pages } = chapter
   const s = strings.report
   const counts = chapterCounts(chapter)
@@ -69,9 +71,9 @@ export function buildReport(script: OpenScript, selected: number[] = []): Report
   const hints: Report['hints'] = []
   const unrecognized: Report['unrecognized'] = []
   pages.forEach((page, i) => {
-    const proposal = proposals[i]?.proposals[selected[i] ?? 0]
+    const layout = shownLayout(script, i, work[i])
     for (const hint of page.hints) {
-      const result = proposal?.hints.find((r) => r.hint === hint)
+      const result = layout?.hints.find((r) => r.hint === hint)
       const followed: Followed = !result
         ? 'unused'
         : result.satisfied >= 0.999

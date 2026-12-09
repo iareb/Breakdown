@@ -1,4 +1,4 @@
-// What the page view says beside the page: why the proposal shown looks as it does, the page's
+// What the page view says beside the page: why the layout shown looks as it does, the page's
 // warnings, and its notes with what was read in them. Plain data with its sentences already
 // written. The hints and warnings are the report's, so the two can't disagree.
 
@@ -25,7 +25,13 @@ function readNote(page: Page, text: string): Note {
   return { text, read: unread === 0 ? 'yes' : unread < all.length ? 'partly' : 'no' }
 }
 
-export function pageDetails(script: OpenScript, report: Report, index: number): PageDetails {
+export function pageDetails(
+  script: OpenScript,
+  report: Report,
+  index: number,
+  /** The page has a layout of the user's. */
+  edited = false,
+): PageDetails {
   const s = strings.pageView
   const page = script.chapter.pages[index]!
   return {
@@ -39,8 +45,9 @@ export function pageDetails(script: OpenScript, report: Report, index: number): 
           sentence: h.sentence,
           where: h.where,
         })),
-      // A shot weighs against the other panels: alone on its page it changes nothing
-      ...(page.panels.length > 1 ? script.proposals[index]!.shots : []).map(
+      // A shot weighs against the other panels: alone on its page it changes nothing. And only in
+      // the proposals: a layout of the user's is as they made it
+      ...(page.panels.length > 1 && !edited ? script.proposals[index]!.shots : []).map(
         ({ panel, shot, weight }) => ({
           kind: 'shot' as const,
           larger: weight > 0,

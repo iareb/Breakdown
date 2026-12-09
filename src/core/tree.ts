@@ -56,6 +56,44 @@ export function leafBoxes(tree: LayoutTree, inner: Rect, gutter: number): LeafBo
   return out
 }
 
+/** A border that can be dragged: the gutter after child `i` of the split at `path`. */
+export type Border = {
+  path: number[]
+  i: number
+  dir: Split['dir']
+  /** The gutter, mm. */
+  rect: Rect
+  /** The thickness of what is on each side of it, mm. */
+  before: number
+  after: number
+}
+
+/** Every border of a layout, the outer ones first. */
+export function borders(tree: LayoutTree, inner: Rect, gutter: number): Border[] {
+  const out: Border[] = []
+  const visit = (node: LayoutTree, path: number[]) => {
+    if (node.kind === 'leaf') return
+    const across = node.dir === 'cols'
+    const rects = node.children.map((_, i) => rectAt(tree, [...path, i], inner, gutter))
+    rects.slice(0, -1).forEach((r, i) => {
+      const next = rects[i + 1]
+      out.push({
+        path,
+        i,
+        dir: node.dir,
+        rect: across
+          ? { x: r.x + r.w, y: r.y, w: gutter, h: r.h }
+          : { x: r.x, y: r.y + r.h, w: r.w, h: gutter },
+        before: across ? r.w : r.h,
+        after: across ? next.w : next.h,
+      })
+    })
+    node.children.forEach((child, i) => visit(child, [...path, i]))
+  }
+  visit(tree, [])
+  return out
+}
+
 /** The rectangle of each script panel, by position (index 0 unused); merged panels share one. */
 export function panelRects(
   tree: LayoutTree,

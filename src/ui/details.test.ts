@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { writeDocx } from '../../scripts/docx.ts'
 import { fixtureScripts } from '../../scripts/fixtures.ts'
 import { openScript } from '../core/load.ts'
+import { NEW_WORK } from '../core/reload.ts'
 import { pageDetails } from './details.ts'
 import { buildReport } from './report.ts'
 
@@ -37,7 +38,10 @@ describe('pageDetails', () => {
     const followed = (n: number) => {
       const report = buildReport(
         open,
-        open.proposals.map((p) => Math.min(n, p.proposals.length - 1)),
+        open.proposals.map((p) => ({
+          ...NEW_WORK,
+          proposal: Math.max(0, Math.min(n, p.proposals.length - 1)),
+        })),
       )
       return open.chapter.pages.map((_, i) =>
         pageDetails(open, report, i).reasons.map((r) => (r.kind === 'hint' ? r.followed : null)),
