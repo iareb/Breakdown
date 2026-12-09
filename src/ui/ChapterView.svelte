@@ -72,7 +72,11 @@
   <header>
     <div class="title">
       <h1>{script.chapter.title || strings.chapter.untitled}</h1>
-      <p class="muted">{[script.chapter.author, script.name].filter(Boolean).join(' · ')}</p>
+      <p class="muted">
+        {[script.chapter.author, script.name, session.saved === 'saved' && strings.saving.saved]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
     </div>
     <div class="actions">
       <button aria-expanded={settings} onclick={() => (settings = !settings)}>

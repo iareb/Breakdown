@@ -144,6 +144,32 @@ export const strings = {
     'no-pages':
       'No pages found in it. Breakdown reads scripts whose pages start with a heading such as “PAGINA 1”.',
   } satisfies Record<OpenErrorCode, string> & { title: (name: string) => string },
+  saving: {
+    saved: 'Saved',
+    failed: 'The last changes aren’t saved: the storyboard’s file can’t be written.',
+    again: 'Try again',
+    losingTitle: 'Changes not saved',
+    losing:
+      'The last changes to this storyboard can’t be saved. Opening another script loses them.',
+    leave: 'Open anyway',
+    stay: 'Stay here',
+  },
+  /** What was found of the work saved on a script, when it opens. */
+  notices: {
+    put: (pages: string) =>
+      `The script changed: ${pages} no longer has the panels of your layout, so it shows a proposal. Your layout is kept, and comes back if the panels do.`,
+    putMany: (pages: string) =>
+      `The script changed: ${pages} no longer have the panels of your layouts, so they show a proposal. Your layouts are kept, and come back if the panels do.`,
+    back: (pages: string) => `The panels are back, and so is your layout: ${pages}.`,
+    copy: (address: string) =>
+      `This is a copy of ${address}: the two share the same work, until one of them changes.`,
+    newer:
+      'The work on this script was saved by a newer version of Breakdown. It is left as it is: what you change here won’t be saved.',
+    unreadable: 'The saved work can’t be read. What you change here won’t be saved.',
+    damaged:
+      'A saved storyboard is damaged, and it may be this script’s. Its file is left as it is, and the work starts again in a new one.',
+    pages: (numbers: number[]) => `${numbers.length > 1 ? 'pages' : 'page'} ${numbers.join(', ')}`,
+  },
   /** What a layout hint says; the tests use the same words. */
   hint: {
     who: (list, several) => `${several ? 'panels' : 'panel'} ${list}`,

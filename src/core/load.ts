@@ -19,6 +19,11 @@ export type OpenScript = {
   /** Where the file is, to read it again; `null` when the bytes came without one. */
   path: string | null
   chapter: Chapter
+  /**
+   * What the proposals vary on, besides the page: the file's name when the script was first
+   * opened. The storyboard keeps it, so renaming the file changes no page.
+   */
+  seed: string
   /** Each page's proposals, in the chapter's order. */
   proposals: PageProposals[]
   /** The options the proposals were made with: margin, gutter, shot weights. */
@@ -57,8 +62,15 @@ export async function openScript(
     throw e
   }
   if (!chapter.pages.length) throw new OpenError('no-pages')
-  return { name, path, chapter, proposals: proposeChapter(chapter, options, name), options }
+  const proposals = proposeChapter(chapter, options, name)
+  return { name, path, chapter, seed: name, proposals, options }
 }
+
+/** The script with the proposals of another seed. */
+export const withSeed = (script: OpenScript, seed: string): OpenScript =>
+  seed === script.seed
+    ? script
+    : { ...script, seed, proposals: proposeChapter(script.chapter, script.options, seed) }
 
 /**
  * The script proposed again with other options. `selected` is the proposal shown on each page: a
@@ -70,7 +82,7 @@ export function proposeAgain(
   selected: number[],
   options: LayoutOptions,
 ): { script: OpenScript; selected: number[] } {
-  const proposals = proposeChapter(script.chapter, options, script.name)
+  const proposals = proposeChapter(script.chapter, options, script.seed)
   return {
     script: { ...script, proposals, options },
     selected: proposals.map((page, i) => {
