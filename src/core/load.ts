@@ -3,6 +3,7 @@
 
 import { DocxError, readDocx, type DocxErrorCode } from './docx.ts'
 import {
+  arrangement,
   DEFAULT_LAYOUT_OPTIONS,
   proposeChapter,
   type LayoutOptions,
@@ -57,6 +58,31 @@ export async function openScript(
   }
   if (!chapter.pages.length) throw new OpenError('no-pages')
   return { name, path, chapter, proposals: proposeChapter(chapter, options, name), options }
+}
+
+/**
+ * The script proposed again with other options. `selected` is the proposal shown on each page: a
+ * page on its first proposal shows the new first, one where the user chose another keeps that
+ * arrangement, or goes back to the first when it is no longer among the proposals.
+ */
+export function proposeAgain(
+  script: OpenScript,
+  selected: number[],
+  options: LayoutOptions,
+): { script: OpenScript; selected: number[] } {
+  const proposals = proposeChapter(script.chapter, options, script.name)
+  return {
+    script: { ...script, proposals, options },
+    selected: proposals.map((page, i) => {
+      const chosen = selected[i] ? script.proposals[i]?.proposals[selected[i]] : undefined
+      if (!chosen) return 0
+      const kept = arrangement(chosen.tree)
+      return Math.max(
+        0,
+        page.proposals.findIndex((p) => arrangement(p.tree) === kept),
+      )
+    }),
+  }
 }
 
 export type ChapterCounts = { pages: number; panels: number; balloons: number; warnings: number }

@@ -13,6 +13,7 @@
     type View,
   } from '../core/view.ts'
   import { strings } from '../strings.ts'
+  import { inField } from './keys.ts'
   import SheetView from './SheetView.svelte'
   import type { Sheet } from './sheets.ts'
 
@@ -96,7 +97,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.altKey || e.metaKey) return
+    if (e.altKey || e.metaKey || inField(e)) return
     if (e.key === '+' || e.key === '=') step(STEP)
     else if (e.key === '-') step(1 / STEP)
     else if (e.key === '0') wanted = FIT_VIEW

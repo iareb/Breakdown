@@ -1,8 +1,28 @@
-// What the app holds while it runs: the open script, or why the last one didn't open. Nothing is
-// saved yet (M3): closing the app forgets it.
+// What the app holds while it runs: the open script, or why the last one didn't open. Closing the
+// app forgets it (saving is M3), except the layout settings, kept in the webview's storage until
+// the archive settles where settings live (M4).
 
-import { OpenError, openScript, type OpenErrorCode, type OpenScript } from '../core/load.ts'
+import type { LayoutOptions } from '../core/layout.ts'
+import {
+  OpenError,
+  openScript,
+  proposeAgain,
+  type OpenErrorCode,
+  type OpenScript,
+} from '../core/load.ts'
+import { readSettings, writeSettings } from '../core/settings.ts'
 import type { Chosen } from './files.ts'
+
+const STORED = 'breakdown.layout'
+
+/** The settings kept from the last time; the defaults where the storage can't be read. */
+function storedOptions(): LayoutOptions {
+  try {
+    return readSettings(localStorage.getItem(STORED))
+  } catch {
+    return readSettings(null)
+  }
+}
 
 class Session {
   /**
@@ -12,6 +32,8 @@ class Session {
   script: OpenScript | null = $state.raw(null)
   /** The proposal shown on each page, by index; a page missing here shows its first. */
   selected: number[] = $state.raw([])
+  /** Margin, gutter and shot weights, for every script. */
+  options: LayoutOptions = $state.raw(storedOptions())
   /** The name of the file being opened, to say so while it is read. */
   opening: string | null = $state(null)
   /** The last file that didn't open, and why. The open script, if any, stays. */
@@ -27,7 +49,7 @@ export async function open(choose: () => Promise<Chosen | null>) {
   session.opening = chosen.name
   try {
     const file = await chosen.read()
-    const script = await openScript(file.bytes, file.name, file.path)
+    const script = await openScript(file.bytes, file.name, file.path, session.options)
     session.script = script
     session.selected = script.chapter.pages.map(() => 0)
     session.error = null
@@ -37,6 +59,20 @@ export async function open(choose: () => Promise<Chosen | null>) {
   } finally {
     session.opening = null
   }
+}
+
+/** Changes some settings: kept for the next time, and the open script proposed again at once. */
+export function changeOptions(change: Partial<LayoutOptions>) {
+  session.options = { ...session.options, ...change }
+  try {
+    localStorage.setItem(STORED, writeSettings(session.options))
+  } catch {
+    // Storage full or refused: the settings still hold until the app closes
+  }
+  if (!session.script) return
+  const again = proposeAgain(session.script, session.selected, session.options)
+  session.script = again.script
+  session.selected = again.selected
 }
 
 /** Shows the proposal `by` places along on a page; after the last comes the first again. */

@@ -161,7 +161,7 @@ function buildTree(s: Structure, w: number[]): LayoutTree {
 }
 
 /** How a tree places its panels, whatever their sizes: `(1/(2|3))`. */
-const arrangement = (tree: LayoutTree): string =>
+export const arrangement = (tree: LayoutTree): string =>
   tree.kind === 'leaf'
     ? tree.ids.join('+')
     : `(${tree.children.map(arrangement).join(tree.dir === 'rows' ? '/' : '|')})`

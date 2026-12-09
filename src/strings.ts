@@ -99,6 +99,23 @@ export const strings = {
     emptySide: 'empty',
     missing: (n: number) => `page ${n} missing`,
   },
+  /** The layout settings. */
+  settings: {
+    title: 'Settings',
+    close: 'Close settings',
+    page: 'Pages',
+    margin: 'Margin',
+    gutter: 'Gutter',
+    mm: (n: number) => `${n} mm`,
+    shots: 'Shots and panel size',
+    useShots: 'Let shots weigh on panel sizes',
+    shotsNote:
+      'A light preference: what the script says about the layout counts far more. Each +1 gives about 25% more area, each −1 about 20% less.',
+    weight: (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'),
+    less: (shot: string) => `Less weight to ${shot}`,
+    more: (shot: string) => `More weight to ${shot}`,
+    reset: 'Restore the defaults',
+  },
   /** Why a script didn't open. */
   openError: {
     title: (name: string) => `${name} didn’t open`,

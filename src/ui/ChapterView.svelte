@@ -10,6 +10,7 @@
   import { buildReport } from './report.ts'
   import ReportView from './ReportView.svelte'
   import { session, stepProposal } from './session.svelte.ts'
+  import SettingsPanel from './SettingsPanel.svelte'
   import { drawSheet, drawSheets, pageMarks, spreadsView } from './sheets.ts'
   import SpreadsView from './SpreadsView.svelte'
 
@@ -24,6 +25,7 @@
   let page: number | null = $state(null)
   /** The width of a page in the grid and the spreads, px. */
   let size = $state(260)
+  let settings = $state(false)
   let main: HTMLElement | undefined = $state()
   let scroll = 0
 
@@ -35,9 +37,10 @@
   const tabs = Object.keys(strings.chapter.tabs) as Tab[]
   const modes = Object.keys(strings.chapter.modes) as (Mode & StoryboardContent)[]
 
-  // A new script starts from its grid
+  // Another script starts from its grid; the same one proposed again stays where it is
+  const chapter = $derived(script.chapter)
   $effect.pre(() => {
-    void script
+    void chapter
     page = null
   })
 
@@ -72,9 +75,14 @@
       <h1>{script.chapter.title || strings.chapter.untitled}</h1>
       <p class="muted">{[script.chapter.author, script.name].filter(Boolean).join(' · ')}</p>
     </div>
-    <OpenButton
-      label={session.opening !== null ? strings.start.opening : strings.chapter.openAnother}
-    />
+    <div class="actions">
+      <button aria-expanded={settings} onclick={() => (settings = !settings)}>
+        {strings.settings.title}
+      </button>
+      <OpenButton
+        label={session.opening !== null ? strings.start.opening : strings.chapter.openAnother}
+      />
+    </div>
   </header>
 
   <nav>
@@ -107,28 +115,33 @@
     {/if}
   </nav>
 
-  <main bind:this={main} class:single={page !== null} style:--page="{size}px">
-    {#if page !== null}
-      <PageScreen
-        page={script.chapter.pages[page]!}
-        sheet={drawSheet(script, page, mode, session.selected[page])}
-        marks={marks[page] ?? []}
-        details={pageDetails(script, report, page)}
-        proposal={session.selected[page] ?? 0}
-        proposals={script.proposals[page]?.proposals.length ?? 0}
-        last={script.chapter.pages.length - 1}
-        onback={back}
-        onpage={showPage}
-        onproposal={(by) => page !== null && stepProposal(page, by)}
-      />
-    {:else if tab === 'pages'}
-      <PagesView {sheets} {marks} onopen={openPage} />
-    {:else if tab === 'spreads'}
-      <SpreadsView {sheets} view={spreads} onopen={openPage} />
-    {:else}
-      <ReportView {report} onopen={openPage} />
+  <div class="body">
+    <main bind:this={main} class:single={page !== null} style:--page="{size}px">
+      {#if page !== null}
+        <PageScreen
+          page={script.chapter.pages[page]!}
+          sheet={drawSheet(script, page, mode, session.selected[page])}
+          marks={marks[page] ?? []}
+          details={pageDetails(script, report, page)}
+          proposal={session.selected[page] ?? 0}
+          proposals={script.proposals[page]?.proposals.length ?? 0}
+          last={script.chapter.pages.length - 1}
+          onback={back}
+          onpage={showPage}
+          onproposal={(by) => page !== null && stepProposal(page, by)}
+        />
+      {:else if tab === 'pages'}
+        <PagesView {sheets} {marks} onopen={openPage} />
+      {:else if tab === 'spreads'}
+        <SpreadsView {sheets} view={spreads} onopen={openPage} />
+      {:else}
+        <ReportView {report} onopen={openPage} />
+      {/if}
+    </main>
+    {#if settings}
+      <SettingsPanel onclose={() => (settings = false)} />
     {/if}
-  </main>
+  </div>
 </div>
 
 <style>
@@ -203,9 +216,23 @@
     font-size: 13px;
   }
 
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .body {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
   main {
     flex: 1;
-    min-height: 0;
+    min-width: 0;
     overflow: auto;
     padding: 16px 20px 40px;
   }

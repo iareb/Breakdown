@@ -4,6 +4,7 @@
   import type { Page } from '../core/script.ts'
   import { strings } from '../strings.ts'
   import type { PageDetails as Details } from './details.ts'
+  import { inField } from './keys.ts'
   import PageDetails from './PageDetails.svelte'
   import type { Mark, Sheet } from './sheets.ts'
   import ZoomPage from './ZoomPage.svelte'
@@ -41,7 +42,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || inField(e)) return
     if (e.key === 'ArrowLeft') step(-1)
     else if (e.key === 'ArrowRight') step(1)
     else if (e.key === 'Escape') onback()

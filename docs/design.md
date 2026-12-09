@@ -2,7 +2,7 @@
 
 Started on 5 December 2026. This file is the source of the design; an Italian guide kept in step with it lives outside the repo.
 
-> **Status (8 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created, M0 (the skeleton), M0.5 (the risk spikes) and M1 (the core, with tests) are done. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
+> **Status (9 December 2026):** design settled and validated by a single-file HTML prototype; this repository was created, M0 (the skeleton), M0.5 (the risk spikes), M1 (the core, with tests) and M2 (opening a script and seeing its proposed pages, on desktop) are done. Decided: the name, the MIT license, the tree model for layouts, the automatic proposal (explicit constraints from the script plus a weak preference from shot types), automatic reload (with its cost measured), lettering as a feature to try, English in the repo, Tauri 2 + Svelte 5 + TypeScript for desktop and mobile. Everything else is a hypothesis until a test or a measurement confirms it.
 
 **Glossary:**
 
@@ -354,7 +354,7 @@ As in Gutter, **the app opens on the archive**: the grid of the storyboards made
 - **Chapter view:** every page as a thumbnail in a grid, to judge the chapter's rhythm; or as printed **spreads**, page 1 alone on the right, with page turns marked (↻ on the last panel before turning, ▶ on the first after). A click opens a page.
 - **Page view:** the A4 page with zoom and pan; panels with number and a summary of their text; the editing tools; the script's full text for the page, read-only; the reasons for the proposal.
 - **Import report:** numbers, warnings and hints read, each linked to its page.
-- **Settings:** shot weights, margins, gutter, change detection statistics.
+- **Settings:** shot weights, margins, gutter, change detection statistics; in a panel beside the pages, so a change shows on them at once.
 - Dark theme by default, as in Gutter.
 
 Panel display modes: **structure** (numbers and shots), **text** (description and dialogue) and **lettering** (balloons and SFX placed in the panel).

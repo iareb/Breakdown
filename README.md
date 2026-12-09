@@ -2,7 +2,7 @@
 
 Turns a comic script into page breakdowns you can edit: every page of a chapter laid out on A4 sheets, panel by panel, before the first pencil line.
 
-> **Status:** early. The core (reading the script, proposing layouts, editing them, reloading, lettering and the PDF) is written and tested, but there is no interface yet: nothing to use. An earlier single-file prototype answered the main design questions. Progress is tracked in the [roadmap](docs/roadmap.md).
+> **Status:** early. On Windows the app opens a script and shows every page with its proposed layout; you can't edit, save or export yet (the core for it is written and tested, the interface comes next). There is no release: to try it, build it from source. An earlier single-file prototype answered the main design questions. Progress is tracked in the [roadmap](docs/roadmap.md).
 
 ## Why
 
@@ -13,10 +13,18 @@ In comics, *breakdowns* are the first rough layout of a page, worked out from th
 - **No text is lost.** Anything Breakdown doesn't understand stays visible as a note.
 - **Local and free.** No online services, no language models.
 
+## What works today
+
+- Open a chapter script (DOCX) and see every page as an A4 sheet, in a grid or as printed spreads with the page turns marked
+- A proposed layout for every page, built from the panel count, the layout notes in the script and the shot types, with the reasons shown and other proposals to choose from
+- Each page with zoom and its script beside it, showing the structure, the text or the lettering
+- An import report: what was read, what looks odd, which layout notes the proposals follow
+- Settings for margins, gutter and how much each shot type weighs
+
+Scripts are read in the Italian format the app was made for (pages starting with "PAGINA 1", shots such as "PRIMO PIANO").
+
 ## Planned features
 
-- Open a chapter script (DOCX) and see every page as an A4 sheet, in a grid or as printed spreads
-- A proposed layout for every page, built from the panel count, the layout notes in the script and the shot types, with the reasons shown
 - Editing: drag panel borders, split and merge panels, change a panel's shape, swap panels, undo and redo
 - An archive of storyboards that opens with the app
 - Follow the script file and reload it, keeping your layouts
