@@ -1,17 +1,20 @@
 // The user's work on a page while the app is open: the layout they made or the proposal they
-// chose, and what undo and redo go through. Every function gives a new state, or the same one
+// chose, the page's own margin and gutter, and what undo and redo go through. Every function gives a new state, or the same one
 // when nothing changes.
 
-import { judgeHints, type HintResult } from './layout.ts'
+import { judgeHints, pageFrame, type HintResult } from './layout.ts'
 import type { OpenScript } from './load.ts'
 import { NEW_WORK, type PageWork } from './reload.ts'
 import type { LayoutTree, Rect } from './tree.ts'
 
+/** What undo goes through: the layout (`null` is the automatic proposal) and the page's own frame. */
+export type PageEdits = Pick<PageWork, 'layout' | 'margin' | 'gutter'>
+
 export type PageState = {
   work: PageWork
-  /** The layouts before each change, the latest last; `null` is the automatic proposal. */
-  undo: (LayoutTree | null)[]
-  redo: (LayoutTree | null)[]
+  /** The page before each change, the latest last. */
+  undo: PageEdits[]
+  redo: PageEdits[]
 }
 
 export const NEW_STATE: PageState = { work: NEW_WORK, undo: [], redo: [] }
@@ -19,9 +22,12 @@ export const NEW_STATE: PageState = { work: NEW_WORK, undo: [], redo: [] }
 /** How many changes can be undone on a page. */
 export const HISTORY = 100
 
-const withLayout = (state: PageState, layout: LayoutTree | null): PageWork => ({
-  ...state.work,
-  layout,
+const edits = ({ layout, margin, gutter }: PageWork): PageEdits => ({ layout, margin, gutter })
+
+const change = (state: PageState, to: Partial<PageEdits>): PageState => ({
+  work: { ...state.work, ...to },
+  undo: [...state.undo, edits(state.work)].slice(-HISTORY),
+  redo: [],
 })
 
 const same = (a: LayoutTree | null, b: LayoutTree | null): boolean => {
@@ -47,27 +53,36 @@ export function setLayout(
   shown: LayoutTree | null,
 ): PageState {
   if (layout ? same(layout, shown) : !state.work.layout) return state
-  return {
-    work: withLayout(state, layout),
-    undo: [...state.undo, state.work.layout].slice(-HISTORY),
-    redo: [],
-  }
+  return change(state, { layout })
+}
+
+/**
+ * Gives the page a margin or a gutter of its own, or the settings' back (`null`). Its layout stays:
+ * a page that shows a proposal still does.
+ */
+export function setFrame(
+  state: PageState,
+  frame: Partial<Pick<PageEdits, 'margin' | 'gutter'>>,
+): PageState {
+  const { margin, gutter } = { ...state.work, ...frame }
+  if (margin === state.work.margin && gutter === state.work.gutter) return state
+  return change(state, { margin, gutter })
 }
 
 export function undo(state: PageState): PageState {
   if (!state.undo.length) return state
   return {
-    work: withLayout(state, state.undo[state.undo.length - 1]),
+    work: { ...state.work, ...state.undo[state.undo.length - 1] },
     undo: state.undo.slice(0, -1),
-    redo: [...state.redo, state.work.layout],
+    redo: [...state.redo, edits(state.work)],
   }
 }
 
 export function redo(state: PageState): PageState {
   if (!state.redo.length) return state
   return {
-    work: withLayout(state, state.redo[state.redo.length - 1]),
-    undo: [...state.undo, state.work.layout],
+    work: { ...state.work, ...state.redo[state.redo.length - 1] },
+    undo: [...state.undo, edits(state.work)],
     redo: state.redo.slice(0, -1),
   }
 }
@@ -98,13 +113,23 @@ export function shownLayout(
   const page = script.proposals[index]
   const proposal = page?.proposals[work.proposal] ?? page?.proposals[0]
   if (!page || !proposal) return null
-  const { margin, gutter } = script.options
-  const frame = { inner: page.inner, margin, gutter }
-  if (!work.layout) return { ...frame, tree: proposal.tree, hints: proposal.hints, edited: false }
+  const margin = work.margin ?? script.options.margin
+  const gutter = work.gutter ?? script.options.gutter
+  const own = margin !== script.options.margin || gutter !== script.options.gutter
+  const { inner } = own
+    ? pageFrame(script.chapter.pages[index], { ...script.options, margin })
+    : page
+  const tree = work.layout ?? proposal.tree
   return {
-    ...frame,
-    tree: work.layout,
-    hints: judgeHints(script.chapter.pages[index], work.layout, page.inner, gutter),
-    edited: true,
+    tree,
+    inner,
+    margin,
+    gutter,
+    // The proposal's own judgement holds only in the frame it was made for
+    hints:
+      work.layout || own
+        ? judgeHints(script.chapter.pages[index], tree, inner, gutter)
+        : proposal.hints,
+    edited: !!work.layout,
   }
 }

@@ -6,16 +6,23 @@
 import { arrangement } from './layout.ts'
 import type { OpenScript } from './load.ts'
 import { NEW_WORK, type PageWork } from './reload.ts'
+import { GUTTER, inRange, MARGIN } from './settings.ts'
 import { isValidTree, type LayoutTree } from './tree.ts'
 import { NEW_STATE, type PageState } from './work.ts'
 
-/** The format written. A file with a higher one comes from a newer version: refused, left alone. */
-export const FORMAT = 1
+/**
+ * The format written. A file with a higher one comes from a newer version: refused, left alone.
+ * 2 adds a page's own margin and gutter: in a file of format 1 no page has them.
+ */
+export const FORMAT = 2
+
+/** A page's own margin and gutter, mm; `null` for the ones in the settings. */
+type Frame = Pick<PageWork, 'margin' | 'gutter'>
 
 /** A layout that holds `panels` script panels, kept for the page with this number. */
-export type SetAside = { number: number; panels: number; layout: LayoutTree }
+export type SetAside = { number: number; panels: number; layout: LayoutTree } & Frame
 
-export type SavedPage = {
+export type SavedPage = Frame & {
   number: number
   /** How many panels the script had on the page. */
   panels: number
@@ -72,12 +79,14 @@ export function writeSaved(
     fingerprint,
     seed: script.seed,
     pages: script.chapter.pages.map((page, i) => {
-      const { layout, proposal } = work[i] ?? NEW_WORK
+      const { layout, proposal, margin, gutter } = work[i] ?? NEW_WORK
       const chosen = proposal ? script.proposals[i]?.proposals[proposal] : undefined
       return {
         number: page.number,
         panels: page.panels.length,
         proposal: chosen ? arrangement(chosen.tree) : null,
+        margin,
+        gutter,
         layout,
       }
     }),
@@ -111,17 +120,30 @@ function readTree(v: unknown, depth = 0): LayoutTree | null {
   return read.every((c) => c !== null) ? { kind, dir, children: read, ratios } : null
 }
 
+/** A frame as written, or none where the format had none; `undefined` when it is not one. */
+function readFrame({ margin = null, gutter = null }: Json): Frame | undefined {
+  const m = margin === null ? null : inRange(margin, MARGIN)
+  const g = gutter === null ? null : inRange(gutter, GUTTER)
+  if ((m === null) !== (margin === null) || (g === null) !== (gutter === null)) return undefined
+  return { margin: m, gutter: g }
+}
+
 /** A layout with its page, if it holds the panels it says. */
 function readLayout(v: Json): SetAside | null {
   const layout = readTree(v.layout)
-  if (!layout || !isCount(v.number) || !isCount(v.panels)) return null
-  return isValidTree(layout, v.panels) ? { number: v.number, panels: v.panels, layout } : null
+  const frame = readFrame(v)
+  if (!layout || !frame || !isCount(v.number) || !isCount(v.panels)) return null
+  return isValidTree(layout, v.panels)
+    ? { number: v.number, panels: v.panels, ...frame, layout }
+    : null
 }
 
 function readPage(v: unknown): SavedPage | null {
   if (!isObject(v) || !isCount(v.number) || !isCount(v.panels)) return null
   if (v.proposal !== null && typeof v.proposal !== 'string') return null
-  const page = { number: v.number, panels: v.panels, proposal: v.proposal }
+  const frame = readFrame(v)
+  if (!frame) return null
+  const page = { number: v.number, panels: v.panels, proposal: v.proposal, ...frame }
   if (v.layout === null) return { ...page, layout: null }
   const read = readLayout(v)
   return read && { ...page, layout: read.layout }
@@ -227,7 +249,8 @@ export function restoreWork(script: OpenScript, storyboard: SavedStoryboard): Re
   const back: number[] = []
   const putAside = (p: SavedPage) => {
     if (!p.layout) return
-    aside.push({ number: p.number, panels: p.panels, layout: p.layout })
+    const { number, panels, margin, gutter, layout } = p
+    aside.push({ number, panels, margin, gutter, layout })
     put.push(p.number)
   }
 
@@ -242,6 +265,8 @@ export function restoreWork(script: OpenScript, storyboard: SavedStoryboard): Re
         )
       : 0
     let layout = saved?.layout ?? null
+    // The page's own frame doesn't depend on its panels: it stays
+    let { margin, gutter }: Frame = saved ?? NEW_WORK
     if (saved && layout && saved.panels !== count) {
       putAside(saved)
       layout = null
@@ -250,12 +275,13 @@ export function restoreWork(script: OpenScript, storyboard: SavedStoryboard): Re
     if (!layout && saved?.panels !== count) {
       const k = aside.findLastIndex((x) => x.number === page.number && x.panels === count)
       if (k >= 0) {
-        layout = aside.splice(k, 1)[0].layout
+        const kept = aside.splice(k, 1)[0]
+        layout = kept.layout
+        if (!saved) ({ margin, gutter } = kept)
         back.push(page.number)
       }
     }
-    if (!layout && !proposal) return NEW_STATE
-    return { ...NEW_STATE, work: { ...NEW_WORK, layout, proposal } }
+    return { ...NEW_STATE, work: { ...NEW_WORK, layout, margin, gutter, proposal } }
   })
   // Pages no longer in the script
   left.forEach(putAside)

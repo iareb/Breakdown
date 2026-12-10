@@ -69,6 +69,9 @@ export function pageMarks(script: OpenScript, report: Report, work: PageWork[] =
     const warnings = report.warnings.filter((w) => w.page?.index === i)
     const marks: Mark[] = []
     if (work[i]?.layout) marks.push({ text: m.edited, title: m.editedTitle, tone: 'good' })
+    const { margin = null, gutter = null } = work[i] ?? {}
+    if (margin !== null || gutter !== null)
+      marks.push({ text: m.frame, title: m.frameTitle(margin, gutter), tone: 'good' })
     const differs = differences(work[i]?.layout)
     if (differs.length) marks.push({ text: m.differs, title: differs.join('\n'), tone: 'plain' })
     if (page.double) marks.push({ text: m.double, title: '', tone: 'info' })

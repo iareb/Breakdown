@@ -1,9 +1,10 @@
 <script lang="ts">
   // The layout settings, beside the pages so a change shows at once on them.
   import { DEFAULT_LAYOUT_OPTIONS } from '../core/layout.ts'
-  import { GUTTER, isDefault, MARGIN, SHOT_WEIGHT, SHOTS } from '../core/settings.ts'
+  import { isDefault, SHOT_WEIGHT, SHOTS } from '../core/settings.ts'
   import type { Shot } from '../core/script.ts'
   import { strings } from '../strings.ts'
+  import FrameSliders from './FrameSliders.svelte'
   import { changeOptions, session } from './session.svelte.ts'
 
   let { onclose }: { onclose: () => void } = $props()
@@ -24,26 +25,7 @@
   </div>
 
   <h3>{s.page}</h3>
-  <label>
-    <span>{s.margin}</span>
-    <input
-      type="range"
-      {...MARGIN}
-      value={options.margin}
-      oninput={(e) => changeOptions({ margin: e.currentTarget.valueAsNumber })}
-    />
-    <output>{s.mm(options.margin)}</output>
-  </label>
-  <label>
-    <span>{s.gutter}</span>
-    <input
-      type="range"
-      {...GUTTER}
-      value={options.gutter}
-      oninput={(e) => changeOptions({ gutter: e.currentTarget.valueAsNumber })}
-    />
-    <output>{s.mm(options.gutter)}</output>
-  </label>
+  <FrameSliders margin={options.margin} gutter={options.gutter} oninput={changeOptions} />
 
   <h3>{s.shots}</h3>
   <label class="check">
@@ -124,25 +106,12 @@
     line-height: 1.4;
   }
 
-  label {
+  .check {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) 52px;
+    grid-template-columns: auto 1fr;
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-  }
-
-  label input[type='range'] {
-    width: 100%;
-    margin: 0;
-  }
-
-  output {
-    text-align: right;
-  }
-
-  .check {
-    grid-template-columns: auto 1fr;
   }
 
   .muted {

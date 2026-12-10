@@ -2,6 +2,7 @@
   // Beside the page: whether it shows a proposal or the user's layout, why it looks as it does, the warnings, the page's notes and its script, read-only.
   import type { Balloon, Page } from '../core/script.ts'
   import { strings } from '../strings.ts'
+  import FrameSliders from './FrameSliders.svelte'
   import type { PageDetails } from './details.ts'
 
   let {
@@ -11,6 +12,11 @@
     proposals,
     edited,
     selected,
+    frame,
+    own,
+    onframe,
+    onframedone,
+    onframereset,
     onproposal,
     onreset,
   }: {
@@ -23,6 +29,13 @@
     edited: boolean
     /** The script panels in the selected frame, by position; `null` with no frame selected. */
     selected: number[] | null
+    /** The margin and gutter the page shows, and which are its own. */
+    frame: { margin: number; gutter: number }
+    own: { margin: boolean; gutter: boolean }
+    /** While a slider moves, and when it is let go. */
+    onframe: (change: { margin?: number; gutter?: number }) => void
+    onframedone: () => void
+    onframereset: () => void
     onproposal: (by: number) => void
     /** Back to the proposal. */
     onreset: () => void
@@ -85,6 +98,12 @@
 {/if}
 
 {#if proposals > 0}
+  <div class="frame">
+    <h3>{s.frame}</h3>
+    <button disabled={!own.margin && !own.gutter} onclick={onframereset}>{s.frameReset}</button>
+  </div>
+  <FrameSliders {...frame} {own} oninput={onframe} onrelease={onframedone} />
+
   <h3>{edited ? s.whyEdited : s.why}</h3>
   <ul>
     {#each details.reasons as r, i (i)}
@@ -169,6 +188,18 @@
 
   .edited {
     color: var(--good);
+  }
+
+  .frame {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .frame button {
+    padding: 2px 8px;
+    font-size: 12px;
   }
 
   .proposal {

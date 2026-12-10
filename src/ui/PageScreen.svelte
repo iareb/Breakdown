@@ -7,7 +7,15 @@
   import type { OpenScript } from '../core/load.ts'
   import type { StoryboardContent } from '../core/storyboard.ts'
   import { borders, leafBoxes, type LayoutTree } from '../core/tree.ts'
-  import { NEW_STATE, redo, setLayout, shownLayout, undo } from '../core/work.ts'
+  import {
+    NEW_STATE,
+    redo,
+    setFrame,
+    setLayout,
+    shownLayout,
+    undo,
+    type PageState,
+  } from '../core/work.ts'
   import { strings } from '../strings.ts'
   import { pageDetails } from './details.ts'
   import EditLayer from './EditLayer.svelte'
@@ -17,7 +25,7 @@
   import type { Report } from './report.ts'
   import { changePage, session, stepProposal } from './session.svelte.ts'
   import { drawSheet, type Mark } from './sheets.ts'
-  import { NO_TOOLS, panelTools, type Edit } from './tools.ts'
+  import { NO_TOOLS, panelTools, swapPanels, type Edit, type Reshaped } from './tools.ts'
   import ZoomPage, { type Grab } from './ZoomPage.svelte'
 
   let {
@@ -66,6 +74,8 @@
     leaf: number
     /** What was selected before the operation that gave this arrangement: undoing goes back to it. */
     from?: Chosen | null
+    /** What the change of shape that gave it did to the other panels. */
+    reshaped?: Reshaped
   }
   let chosen = $state.raw<Chosen | null>(null)
   const selected = $derived(
@@ -81,10 +91,14 @@
       : NO_TOOLS,
   )
 
-  function apply({ tree, leaf }: Edit) {
+  /** The selection that waits for a panel to swap with: any other selection ends the wait. */
+  let swapFrom = $state.raw<Chosen | null>(null)
+  const swapping = $derived(!!selected && swapFrom === chosen)
+
+  function apply({ tree, leaf, reshaped }: Edit) {
     if (!layout || drag) return
     const shown = layout.tree
-    chosen = { index, arrangement: arrangement(tree), leaf, from: chosen }
+    chosen = { index, arrangement: arrangement(tree), leaf, from: chosen, reshaped }
     changePage(index, (p) => setLayout(p, tree, shown))
   }
 
@@ -98,6 +112,13 @@
     const leaf = boxes.findIndex(
       ({ rect: r }) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h,
     )
+    if (swapping) {
+      const swapped = layout && swapPanels(layout.tree, chosen!.leaf, leaf)
+      swapFrom = null
+      // Outside the panels, or on the same one: given up, the selection stays
+      if (swapped) apply(swapped)
+      return
+    }
     chosen = leaf < 0 || !tree ? null : { index, arrangement: arrangement(tree), leaf }
   }
 
@@ -126,12 +147,36 @@
         if (!held()) return
         const { tree } = drag!
         drag = null
+        // The page has moved on from the change of shape
+        if (chosen?.reshaped) chosen = { ...chosen, reshaped: undefined }
         changePage(page, (p) => setLayout(p, tree, from.tree))
       },
       cancel() {
         if (held()) drag = null
       },
     }
+  }
+
+  /**
+   * A slider being moved shows on the page at every step, but is one change to undo: every step
+   * starts again from the page as it was. `made` tells whether anything else changed it since.
+   */
+  let sliding: { from: PageState; made: PageState } | null = null
+
+  function slide(change: { margin?: number; gutter?: number }) {
+    const from = sliding?.made === history ? sliding.from : history
+    const { options } = script
+    // The settings' value is not one of the page's own: it follows them if they change
+    const made = setFrame(from, {
+      ...(change.margin !== undefined && {
+        margin: change.margin === options.margin ? null : change.margin,
+      }),
+      ...(change.gutter !== undefined && {
+        gutter: change.gutter === options.gutter ? null : change.gutter,
+      }),
+    })
+    sliding = { from, made }
+    changePage(index, () => made)
   }
 
   function step(by: number) {
@@ -153,7 +198,8 @@
     else if (key === 'arrowright') step(1)
     else if (key === 'delete' && tools.remove) apply(tools.remove)
     else if (key === 'escape') {
-      if (selected) chosen = null
+      if (swapping) swapFrom = null
+      else if (selected) chosen = null
       else onback()
     } else return
     e.preventDefault()
@@ -206,7 +252,7 @@
               w={sheet.w}
               h={sheet.h}
               {scale}
-              borders={edges}
+              borders={swapping ? [] : edges}
               selected={selected?.rect ?? null}
               active={drag?.border ?? null}
             />
@@ -219,7 +265,10 @@
             {tools}
             panels={selected?.leaf.ids ?? null}
             size={selected?.rect ?? null}
+            reshaped={chosen?.reshaped ?? null}
+            {swapping}
             onedit={apply}
+            onswap={() => (swapFrom = swapping ? null : chosen)}
           />
         {/if}
         <div class="details">
@@ -230,6 +279,15 @@
             proposals={script.proposals[index]?.proposals.length ?? 0}
             edited={!!work.layout}
             selected={selected?.leaf.ids ?? null}
+            frame={{
+              margin: work.margin ?? script.options.margin,
+              gutter: work.gutter ?? script.options.gutter,
+            }}
+            own={{ margin: work.margin !== null, gutter: work.gutter !== null }}
+            onframe={slide}
+            onframedone={() => (sliding = null)}
+            onframereset={() =>
+              changePage(index, (p) => setFrame(p, { margin: null, gutter: null }))}
             onproposal={(by) => stepProposal(index, by)}
             onreset={() => changePage(index, (p) => setLayout(p, null, p.work.layout))}
           />

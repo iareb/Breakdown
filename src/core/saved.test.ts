@@ -123,7 +123,9 @@ describe('a script that changed', () => {
     const r = restoreWork(changed, parsed(save(basic, work)))
     expect(r.put).toEqual([3])
     expect(r.pages[2]!.work).toEqual(NEW_WORK)
-    expect(r.setAside).toEqual([{ number: 3, panels: 5, layout: work[2]!.layout }])
+    expect(r.setAside).toEqual([
+      { number: 3, panels: 5, margin: null, gutter: null, layout: work[2]!.layout },
+    ])
     expect(r.pages.filter((_, i) => i !== 2).map((p) => p.work)).toEqual(
       work.filter((_, i) => i !== 2),
     )
@@ -144,7 +146,7 @@ describe('a script that changed', () => {
   })
 
   it('does not bring back a layout the user went without', () => {
-    const aside = [{ number: 3, panels: 5, layout: work[2]!.layout! }]
+    const aside = [{ number: 3, panels: 5, margin: null, gutter: null, layout: work[2]!.layout! }]
     const plain = basic.chapter.pages.map(() => NEW_WORK)
     const r = restoreWork(basic, parsed(save(basic, plain, aside)))
     expect(r.pages[2]!.work.layout).toBeNull()
@@ -169,12 +171,56 @@ describe('a script that changed', () => {
   })
 })
 
+describe('a page’s own margin and gutter', () => {
+  const framed = (work: PageWork[]) =>
+    work.map((w, i) => (i === 0 || i === 2 ? { ...w, margin: 14, gutter: 2.5 } : w))
+  const work = framed(someWork(basic))
+
+  it('come back with the page, with or without a layout', () => {
+    const plain = framed(basic.chapter.pages.map(() => NEW_WORK))
+    for (const w of [work, plain])
+      expect(restoreWork(basic, parsed(save(basic, w))).pages.map((p) => p.work)).toEqual(w)
+  })
+
+  it('stay when the panels change, and follow the layout of a page that goes and comes back', () => {
+    const pages = basic.chapter.pages
+    const fewer = withPages(
+      basic,
+      pages.map((p, i) => (i === 2 ? withoutLastPanel(p) : p)),
+    )
+    expect(restoreWork(fewer, parsed(save(basic, work))).pages[2]!.work).toEqual({
+      ...NEW_WORK,
+      margin: 14,
+      gutter: 2.5,
+    })
+    const gone = withPages(basic, pages.slice(1))
+    const r = restoreWork(gone, parsed(save(basic, work)))
+    const again = save(
+      gone,
+      r.pages.map((p) => p.work),
+      r.setAside,
+    )
+    expect(restoreWork(basic, parsed(again)).pages.map((p) => p.work)).toEqual(work)
+  })
+
+  it('are missing in a file of format 1, which is read all the same', () => {
+    const old = JSON.parse(save(basic, someWork(basic)))
+    old.format = 1
+    for (const p of old.pages) {
+      delete p.margin
+      delete p.gutter
+    }
+    const r = restoreWork(basic, parsed(JSON.stringify(old)))
+    expect(r.pages.map((p) => p.work)).toEqual(someWork(basic))
+  })
+})
+
 describe('readSaved', () => {
   const good = JSON.parse(save(basic, someWork(basic))) as Record<string, unknown>
   const kind = (change: object) => readSaved(JSON.stringify({ ...good, ...change })).kind
 
   it('refuses a file from a newer version, and says whose it is', () => {
-    expect(readSaved('{"format":2,"address":"C:\\\\a.docx","pages":"?"}')).toEqual({
+    expect(readSaved('{"format":3,"address":"C:\\\\a.docx","pages":"?"}')).toEqual({
       kind: 'newer',
       address: 'C:\\a.docx',
     })
@@ -200,6 +246,10 @@ describe('readSaved', () => {
     })
     expect(page(split([leaf(1), leaf(2)], [0.5, 0.5]))).toBe('ok')
     expect(page(null)).toBe('ok')
+    const framed = (margin: unknown) =>
+      kind({ pages: [{ number: 1, panels: 2, proposal: null, layout: null, margin }] })
+    expect(framed(12)).toBe('ok')
+    expect(framed('12')).toBe('damaged')
     for (const bad of [
       3,
       {},
@@ -242,7 +292,7 @@ describe('matchSaved', () => {
   })
 
   it('says when a file can’t be used', () => {
-    const newer = { id: 'n', text: JSON.stringify({ format: 2, address: PATH }) }
+    const newer = { id: 'n', text: JSON.stringify({ format: 3, address: PATH }) }
     expect(matchSaved([newer], PATH, '')).toMatchObject({ newer: true, here: null })
     expect(matchSaved([newer], 'C:\\else.docx', '').newer).toBe(false)
     expect(matchSaved([{ id: 'd', text: null }], PATH, '').damaged).toBe(true)

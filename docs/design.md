@@ -255,7 +255,7 @@ Each candidate gets a score against these criteria (explicit constraints weigh f
 - **Group arrangement:** the sibling panels of the selected one side by side or stacked.
 - Swap two panels; move a panel to another page (later: every page holds exactly its own script panels).
 - Pick another template; "another proposal".
-- Margins, gutter, page size (global and per page); full-page panel (splash).
+- Margin and gutter, for every page in the settings and for one page beside it. A page's own don't make its layout the user's: it can still show a proposal. Page size and a full-page panel (splash) over an existing layout: later.
 - Undo and redo, everywhere.
 - For special panels: tilt a border, add an inset panel (later).
 
@@ -346,7 +346,7 @@ As in Gutter, **the app opens on the archive**: the grid of the storyboards made
 
 **Folders on Android:** remembered and looked through again every time the archive opens, as in Gutter; anything new is added. On a computer a folder is added once; watching it comes later. On Android files and folders are picked with Gutter's `documents` plugin, which keeps the permission.
 
-**Where the data lives** (decided 9 December 2026): one JSON file per storyboard in the app's data folder, with a format version (an older one is brought up to date when read, a newer one is refused and left alone), written whole to a temporary file and then renamed, so a crash never leaves half a file. It holds the storyboard's identity (address, name, title, fingerprint), the work (layout and chosen proposal per page; lettering from M6), the layouts set aside because their page's panels changed and, from M4, the working state (page, view, mode). A chosen proposal is written as its arrangement, not its place in the list, which changes with the settings. The file's name the script was first opened with is kept too: proposals vary on it, so without it renaming the script would change every page not edited. A script only looked at gets no file. SQLite, used by Gutter for hundreds of comics, is not needed for tens of storyboards, and a file each is easy to copy and to recover. The prototype's project file (JSON) can be imported into the archive, so nothing made with the prototype is lost.
+**Where the data lives** (decided 9 December 2026): one JSON file per storyboard in the app's data folder, with a format version (an older one is brought up to date when read, a newer one is refused and left alone), written whole to a temporary file and then renamed, so a crash never leaves half a file. It holds the storyboard's identity (address, name, title, fingerprint), the work (layout, chosen proposal, own margin and gutter per page; lettering from M6), the layouts set aside because their page's panels changed and, from M4, the working state (page, view, mode). A chosen proposal is written as its arrangement, not its place in the list, which changes with the settings. The file's name the script was first opened with is kept too: proposals vary on it, so without it renaming the script would change every page not edited. A script only looked at gets no file. SQLite, used by Gutter for hundreds of comics, is not needed for tens of storyboards, and a file each is easy to copy and to recover. The prototype's project file (JSON) can be imported into the archive, so nothing made with the prototype is lost.
 
 ## Interface
 

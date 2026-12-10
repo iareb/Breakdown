@@ -137,6 +137,9 @@ export type ReviewReason =
 export type PageWork = {
   /** The user's layout; `null` while the page shows an automatic proposal. */
   layout: LayoutTree | null
+  /** The page's own margin and gutter, mm; `null` for the ones in the settings. */
+  margin: number | null
+  gutter: number | null
   /** Which automatic proposal is shown when there is no user layout. */
   proposal: number
   /** Marked "text changed" until reviewed. */
@@ -145,7 +148,14 @@ export type PageWork = {
   review: ReviewReason | null
 }
 
-export const NEW_WORK: PageWork = { layout: null, proposal: 0, textChanged: false, review: null }
+export const NEW_WORK: PageWork = {
+  layout: null,
+  margin: null,
+  gutter: null,
+  proposal: 0,
+  textChanged: false,
+  review: null,
+}
 
 export type Reload = {
   /** The work on the new chapter's pages, by page number. */
@@ -184,9 +194,9 @@ export function reloadWork(
     } else {
       const layout = w.layout && adaptTree(w.layout, from, to)
       work.set(page.number, {
+        ...w,
         layout: layout ?? null,
         proposal: 0,
-        textChanged: w.textChanged,
         review: { kind: 'panel-count', from, to, adapted: !!layout },
       })
     }

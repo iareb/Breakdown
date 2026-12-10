@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { writeDocx } from '../../scripts/docx.ts'
 import { fixtureScripts } from '../../scripts/fixtures.ts'
 import { MIN_PANEL, moveBorder, smallestSide, SNAPS } from './edit.ts'
+import { judgeHints, pageFrame } from './layout.ts'
 import { openScript } from './load.ts'
 import { borders, isValidTree, leafBoxes, nodeAt, type LayoutTree, type Split } from './tree.ts'
 import {
@@ -9,6 +10,7 @@ import {
   HISTORY,
   NEW_STATE,
   redo,
+  setFrame,
   setLayout,
   shownLayout,
   undo,
@@ -69,6 +71,24 @@ describe('page history', () => {
     expect(edited.work.proposal).toBe(3)
   })
 
+  it('undoes margins and layouts in the order they were made', () => {
+    let s = setFrame(NEW_STATE, { margin: 15 })
+    s = setLayout(s, pair(0.4), pair(0.5))
+    s = setFrame(s, { gutter: 2 })
+    expect(s.work).toMatchObject({ margin: 15, gutter: 2, layout: pair(0.4) })
+    s = undo(s)
+    expect(s.work).toMatchObject({ margin: 15, gutter: null, layout: pair(0.4) })
+    s = undo(s)
+    expect(s.work).toMatchObject({ margin: 15, layout: null })
+    s = undo(s)
+    expect(s.work).toEqual(NEW_STATE.work)
+    s = redo(redo(redo(s)))
+    expect(s.work).toMatchObject({ margin: 15, gutter: 2, layout: pair(0.4) })
+    expect(setFrame(s, { margin: 15 })).toBe(s)
+    // Back to the proposal is about the layout: the margins stay
+    expect(setLayout(s, null, pair(0.4)).work).toMatchObject({ margin: 15, gutter: 2 })
+  })
+
   it('remembers a limited number of changes', () => {
     let s: PageState = NEW_STATE
     for (let i = 0; i < HISTORY + 20; i++)
@@ -91,6 +111,22 @@ describe('shownLayout', () => {
           const mine = shownLayout(script, i, { ...work, layout: structuredClone(p.tree) })!
           expect(mine).toEqual({ ...proposed, edited: true })
         })
+      })
+    }
+  })
+})
+
+describe('a page’s own margin and gutter', () => {
+  it('give the same frame as the settings would, on that page', () => {
+    for (const script of scripts) {
+      const options = { ...script.options, margin: 18, gutter: 7 }
+      script.chapter.pages.forEach((page, i) => {
+        const tree = script.proposals[i]!.proposals[0]?.tree
+        if (!tree) return
+        const own = shownLayout(script, i, { ...NEW_STATE.work, margin: 18, gutter: 7 })!
+        expect(own).toMatchObject({ tree, margin: 18, gutter: 7, edited: false })
+        expect(own.inner).toEqual(pageFrame(page, options).inner)
+        expect(own.hints).toEqual(judgeHints(page, tree, own.inner, 7))
       })
     }
   })

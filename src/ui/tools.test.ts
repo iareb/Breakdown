@@ -5,7 +5,7 @@ import { MIN_PANEL, smallestSide } from '../core/edit.ts'
 import { openScript } from '../core/load.ts'
 import { isValidTree, leafBoxes, type LayoutTree } from '../core/tree.ts'
 import { differences } from './details.ts'
-import { NO_TOOLS, panelTools, type Edit } from './tools.ts'
+import { NO_TOOLS, panelTools, swapPanels, type Edit } from './tools.ts'
 
 const inner = { x: 10, y: 10, w: 190, h: 277 }
 const leaf = (...ids: number[]): LayoutTree => ({ kind: 'leaf', ids })
@@ -65,11 +65,49 @@ describe('panelTools', () => {
     expect(panelTools(tree, 1, inner, 4).after).toMatchObject({ towards: 'right', panels: [] })
   })
 
+  it('gives a panel its shape, and says which others changed', () => {
+    const { horizontal, vertical } = panelTools(page, 0, inner, 4)
+    expect(horizontal).toEqual({ kind: 'unchanged', edit: null })
+    expect(vertical.kind).toBe('changed')
+    const { tree, leaf, reshaped } = vertical.edit!
+    const before = leafBoxes(page, inner, 4)
+    const after = leafBoxes(tree, inner, 4)
+    expect(after[leaf]!.rect.h).toBeGreaterThan(after[leaf]!.rect.w)
+    const wide = (r: { w: number; h: number }) => r.w >= r.h
+    const others = after.filter((b, i) => i !== leaf && wide(b.rect) !== wide(before[i]!.rect))
+    expect(reshaped!.others).toEqual(others.map((b) => b.leaf.ids))
+  })
+
+  it('turns the group of the panel, not the others', () => {
+    const t = panelTools(page, 1, inner, 4)
+    expect(t).toMatchObject({ group: 'cols', siblings: [2, 3], groupCols: null })
+    // Panels 2 and 3 stacked join the rows of the page
+    expect(t.groupRows!.tree).toMatchObject({ dir: 'rows', children: [leaf(1), leaf(2), leaf(3)] })
+  })
+
+  it('swaps two panels and leaves the frames', () => {
+    const { tree, leaf } = swapPanels(page, 0, 2)!
+    expect(ids(tree)).toEqual([[3], [2], [1]])
+    expect(ids(tree)[leaf]).toEqual([1])
+    const rects = (t: LayoutTree) => leafBoxes(t, inner, 4).map((b) => b.rect)
+    expect(rects(tree)).toEqual(rects(page))
+    expect(swapPanels(page, 1, 1)).toBeNull()
+    expect(swapPanels(page, 1, -1)).toBeNull()
+  })
+
   it('offers nothing that can’t be done', () => {
     expect(panelTools(page, 9, inner, 4)).toEqual(NO_TOOLS)
     const small = { x: 0, y: 0, w: 2 * MIN_PANEL, h: 100 }
     const alone = panelTools(leaf(1), 0, small, 4)
-    expect(alone).toMatchObject({ cols: null, before: null, after: null, remove: null })
+    expect(alone).toMatchObject({
+      cols: null,
+      before: null,
+      after: null,
+      remove: null,
+      groupCols: null,
+      groupRows: null,
+      swap: false,
+    })
     expect(alone.rows).not.toBeNull()
   })
 })
@@ -85,14 +123,16 @@ it('every tool on every panel of the fixtures gives a valid page', async () => {
       const floor = Math.min(MIN_PANEL, smallestSide(tree, inner, options.gutter))
       ids(tree).forEach((_, k) => {
         const t = panelTools(tree, k, inner, options.gutter)
-        for (const edit of [t.cols, t.rows, t.before?.edit, t.after?.edit, t.remove]) {
+        const changing = [t.cols, t.rows, t.before?.edit, t.after?.edit, t.remove]
+        const keeping = [t.horizontal.edit, t.vertical.edit, t.groupCols, t.groupRows]
+        for (const edit of [...changing, ...keeping]) {
           if (!edit) continue
           applied++
           expect(isValidTree(edit.tree, panels.length)).toBe(true)
           expect(smallestSide(edit.tree, inner, options.gutter)).toBeGreaterThan(floor - 1e-6)
           // The panel worked on stays in the selected frame, and the page says what changed
           expect(selected(edit)).toContain(ids(tree)[k]![0])
-          expect(differences(edit.tree).length).toBeGreaterThan(0)
+          expect(differences(edit.tree).length > 0).toBe(changing.includes(edit))
         }
       })
     })

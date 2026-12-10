@@ -1,6 +1,7 @@
 import type { HintWords } from './core/hints.ts'
 import type { OpenErrorCode } from './core/load.ts'
 import type { BalloonType, ImportWarning, WarningKind } from './core/script.ts'
+import type { Reshaped } from './ui/tools.ts'
 
 /** `1 page`, `3 pages`. */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -9,6 +10,9 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 type WarningTexts = {
   [K in WarningKind]: (warning: Extract<ImportWarning, { kind: K }>) => string
 }
+
+/** Frames by their script panels: "2, 3 + 4, an added one". */
+const frames = (list: number[][]) => list.map((ids) => ids.join(' + ') || 'an added one').join(', ')
 
 /**
  * Every sentence the interface shows, in one place. Components import from here and never
@@ -74,6 +78,31 @@ export const strings = {
       rows: { before: 'Merge ↑', after: 'Merge ↓' },
     },
     noNeighbour: 'No panel of its group on this side',
+    horizontal: 'Horizontal',
+    vertical: 'Vertical',
+    alreadyHorizontal: 'It is already horizontal',
+    alreadyVertical: 'It is already vertical',
+    shapeTitle: ({ turned, others }: Reshaped) =>
+      `${turned ? 'Turns its group' : 'Changes the proportions of its group'}${others.length ? `; changes the shape of ${frames(others)} too` : ''}`,
+    shapeImpossible: 'Not possible without upsetting the page',
+    /** After a change of shape, on one line. */
+    reshaped: ({ turned, others }: Reshaped) =>
+      others.length
+        ? `${turned ? 'Group turned. ' : ''}Also reshaped: ${frames(others)}`
+        : turned
+          ? 'Group turned, no other panel reshaped'
+          : 'No other panel reshaped',
+    swap: 'Swap with…',
+    swapTitle: 'Then click the other panel: the two change places, the frames stay',
+    swapping: 'Click the panel to swap with',
+    group: { cols: 'Group ↔', rows: 'Group ↕' },
+    groupTitle: {
+      cols: (panels: number[]) => `The panels of its group (${panels.join(', ')}) side by side`,
+      rows: (panels: number[]) =>
+        `The panels of its group (${panels.join(', ')}) one above the other`,
+    },
+    groupAlready: 'Its group is already like this',
+    groupAlone: 'The only panel on the page',
   },
   pageView: {
     back: '← Back',
@@ -94,6 +123,8 @@ export const strings = {
     reset: (n: number) => `Back to proposal ${n}`,
     asScript: 'Same panels as the script, in its order',
     differs: (list: string[]) => `Differs from the script: ${list.join('; ')}`,
+    frame: 'Margin and gutter of this page',
+    frameReset: 'As in the settings',
     why: 'Why this layout',
     whyEdited: 'The script’s hints, in your layout',
     noReasons: 'The script says nothing about the size or place of the panels.',
@@ -118,6 +149,9 @@ export const strings = {
   marks: {
     edited: 'edited',
     differs: '≠ script',
+    frame: 'own margins',
+    frameTitle: (margin: number | null, gutter: number | null) =>
+      `Only on this page: ${[margin !== null && `margin ${margin} mm`, gutter !== null && `gutter ${gutter} mm`].filter(Boolean).join(', ')}`,
     editedTitle: 'This page has a layout of yours: proposals and settings don’t recompute it',
     double: 'double',
     splash: 'splash',
